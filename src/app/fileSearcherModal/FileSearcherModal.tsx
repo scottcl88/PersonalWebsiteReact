@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
 
@@ -8,7 +9,7 @@ function FileSearcherModal() {
                 <Modal.Title>File Searcher</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <img className="mb-3 modal-image image-fluid" style={{ marginLeft: "30%", height: "200px", width: "300px" }} src={require("../../assets/img/portfolio/asp_net_mvc.png")} alt="" />
+                <img className="mb-3 modal-image image-fluid" style={{ marginLeft: "30%", height: "200px", width: "300px" }} src={img("./portfolio/asp_net_mvc.png")} alt="" />
                 <Row>
                     <Col>
                         <h6>Technologies</h6><p>.Net 6, ASP.NET MVC, MongoDB</p>

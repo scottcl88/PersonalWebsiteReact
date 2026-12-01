@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
 
@@ -8,7 +9,7 @@ function SharkToothTrackerModal() {
                 <Modal.Title>Shark Tooth Tracker</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <img className="mb-3 modal-image image-fluid" style={{ marginLeft: "35%", height: "200px", width: "200px" }} src={require("../../assets/img/portfolio/sharkToothTracker.png")} alt="" />
+                <img className="mb-3 modal-image image-fluid" style={{ marginLeft: "35%", height: "200px", width: "200px" }} src={img("./portfolio/sharkToothTracker.png")} alt="" />
                 <Row>
                     <Col>
                         <h6>Technologies</h6><p>Angular v17, Ionic v7, Capacitor v5</p>

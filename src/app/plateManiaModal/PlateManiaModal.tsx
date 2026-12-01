@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
 
@@ -8,7 +9,7 @@ function PlateManiaModal() {
                 <Modal.Title>License Plate Mania</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <img className="mb-3 modal-image image-fluid" style={{ marginLeft: "35%", height: "200px", width: "200px" }} src={require("../../assets/img/portfolio/LicensePlateMania_180px.png")} alt="" />
+                <img className="mb-3 modal-image image-fluid" style={{ marginLeft: "35%", height: "200px", width: "200px" }} src={img("./portfolio/LicensePlateMania_180px.png")} alt="" />
                 <Row>
                     <Col>
                         <h6>Technologies</h6><p>Angular v16, Ionic v6, Capacitor v4</p>
