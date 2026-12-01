@@ -27,27 +27,42 @@ class Contact extends React.Component {
             return;
         }
         this.setState({ disableButton: true });
-        var request = {
-            FromEmail: this.state?.email,
-            Name: this.state?.name,
-            Subject: this.state?.subject,
-            Message: this.state?.message
+
+        // Shared email service endpoint (replaces the Azure Function).
+        const apiUrl = (import.meta as any).env?.VITE_EMAIL_API_URL
+            || "https://us-central1-nichecloud-email-services.cloudfunctions.net/submitContactForm";
+        const siteKey = "6LcXrTouAAAAAKWnpo1YVjNfqtfmFPNBpy3OB6br";
+
+        const send = (botToken: string) => {
+            const request = {
+                formId: "portfolio-contact",
+                name: this.state?.name,
+                email: this.state?.email,
+                subject: this.state?.subject,
+                message: this.state?.message,
+                botToken: botToken,
+            };
+            axios.post(apiUrl, request, { headers: { 'Content-Type': 'application/json' } }).then(() => {
+                this.setState({ showSuccessToast: true });
+            }).catch(() => {
+                this.setState({ showErrorToast: true });
+            }).finally(() => {
+                this.setState({ disableButton: false });
+            });
         };
-        // The function key is injected at build time via VITE_EMAIL_FUNCTION_KEY (was REACT_APP_EMAIL_FUNCTION_KEY under CRA).
-        // It must never be hardcoded: this file is bundled into public static assets, so any literal is served to every visitor.
-        // (process.env does not exist in a Vite browser build; import.meta.env is the replacement.)
-        const emailFunctionKey = (import.meta as any).env?.VITE_EMAIL_FUNCTION_KEY;
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (emailFunctionKey) {
-            headers['x-functions-key'] = emailFunctionKey;
+
+        const grecaptcha = (window as any).grecaptcha;
+        if (grecaptcha && grecaptcha.execute) {
+            grecaptcha.ready(() => {
+                grecaptcha.execute(siteKey, { action: 'submit' }).then((token: string) => {
+                    send(token);
+                }).catch(() => {
+                    send('');
+                });
+            });
+        } else {
+            send('');
         }
-        axios.post("https://scottcl-emailfunction.azurewebsites.net/api/SendEmail", request, { headers: headers }).then(() => {
-            this.setState({ showSuccessToast: true });
-        }).catch(() => {
-            this.setState({ showErrorToast: true });
-        }).finally(() => {
-            this.setState({ disableButton: false });
-        });
     }
     render() {
         return (
