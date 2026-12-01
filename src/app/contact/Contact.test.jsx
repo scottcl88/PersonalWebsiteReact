@@ -8,19 +8,19 @@ vi.mock('axios');
 // The component executes reCAPTCHA v3 before posting; stub it so the token is
 // deterministic in tests.
 const mockGrecaptcha = {
-  ready: (cb: () => void) => cb(),
+  ready: (cb) => cb(),
   execute: vi.fn(),
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
   mockGrecaptcha.execute.mockResolvedValue('test-token');
-  (window as any).grecaptcha = mockGrecaptcha;
+  window.grecaptcha = mockGrecaptcha;
 });
 
 afterEach(() => {
   cleanup();
-  delete (window as any).grecaptcha;
+  delete window.grecaptcha;
 });
 
 function fillAndSubmit() {
@@ -37,7 +37,7 @@ test('posts the form to the shared email service with formId and botToken', asyn
   fillAndSubmit();
   await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
   const [url, payload] = axios.post.mock.calls[0];
-  expect(url).toMatch(/submitContactForm$/);
+  expect(url).toBe('https://us-central1-nichecloud-email-services.cloudfunctions.net/submitContactForm');
   expect(payload).toEqual({
     formId: 'portfolio-contact',
     name: 'Ada',

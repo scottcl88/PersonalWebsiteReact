@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import React from 'react';
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
@@ -9,7 +10,7 @@ function CapacitorPluginModal() {
                 <Modal.Title>Google Play Game Services</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <img className="mb-4 mt-0 modal-image image-fluid" style={{ marginLeft: "40%", height: "200px", width: "150px" }} src={require("../../assets/img/portfolio/java-logo3.png")} alt="" />
+                <img className="mb-4 mt-0 modal-image image-fluid" style={{ marginLeft: "40%", height: "200px", width: "150px" }} src={img("./portfolio/java-logo3.png")} alt="" />
                 <Row>
                     <Col>
                         <h6>Technologies</h6><p>Java, Capacitor v6, Android Studio, Google Play Game Services SDK v2:17.0.0</p>

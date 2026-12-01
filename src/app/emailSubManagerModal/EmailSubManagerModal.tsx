@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
 
@@ -9,7 +10,7 @@ function EmailSubManagerModal() {
             </Modal.Header>
             <Modal.Body>
                 <div style={{ width: "100%", margin: "0 auto" }}>
-                    <img className="mb-3" style={{ width: "256px", height: "130px", marginLeft: "35%" }} src={require("../../assets/img/portfolio/PHP-logo.png")} alt="" />
+                    <img className="mb-3" style={{ width: "256px", height: "130px", marginLeft: "35%" }} src={img("./portfolio/PHP-logo.png")} alt="" />
                 </div>
                 <Row>
                     <Col>

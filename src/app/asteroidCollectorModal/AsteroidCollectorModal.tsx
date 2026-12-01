@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
 
@@ -9,7 +10,7 @@ function AsteroidCollectorModal() {
             </Modal.Header>
             <Modal.Body>
                 <div style={{ width: "100%", margin: "0 auto" }}>
-                    <img className="mb-3" style={{ width: "100px", height: "180px", marginLeft: "40%" }} src={require("../../assets/img/portfolio/java-logo3.png")} alt="" />
+                    <img className="mb-3" style={{ width: "100px", height: "180px", marginLeft: "40%" }} src={img("./portfolio/java-logo3.png")} alt="" />
                 </div>
                 <Row>
                     <Col>

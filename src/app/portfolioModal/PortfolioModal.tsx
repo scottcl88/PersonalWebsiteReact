@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
 
@@ -8,7 +9,7 @@ function PortfolioModal() {
                 <Modal.Title>Portfolio</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <img className="mb-3 modal-image  image-fluid" style={{ marginLeft: "35%", height: "200px", width: "200px" }} src={require("../../assets/img/portfolio/logo.svg").default} alt="" />
+                <img className="mb-3 modal-image  image-fluid" style={{ marginLeft: "35%", height: "200px", width: "200px" }} src={img("./portfolio/logo.svg")} alt="" />
                 <Row>
                     <Col>
                         <h6>Technologies</h6><p>React, AWS</p>
