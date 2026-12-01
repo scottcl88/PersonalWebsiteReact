@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
 
@@ -9,7 +10,7 @@ function WordleHinterModal() {
             </Modal.Header>
             <Modal.Body>
                 <div style={{ width: "100%", margin: "0 auto" }}>
-                    <img className="mb-3" style={{ width: "150px", height: "150px", marginLeft: "40%" }} src={require("../../assets/img/portfolio/python_icon.png")} alt="" />
+                    <img className="mb-3" style={{ width: "150px", height: "150px", marginLeft: "40%" }} src={img("./portfolio/python_icon.png")} alt="" />
                 </div>
                 <Row>
                     <Col>

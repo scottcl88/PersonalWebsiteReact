@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
 
@@ -8,7 +9,7 @@ function DynamicWeatherModal() {
                 <Modal.Title>MMM-DynamicWeather</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <img className="mb-3 modal-image" src={require("../../assets/img/portfolio/magicMirrorLogo.png")} alt="" />
+                <img className="mb-3 modal-image" src={img("./portfolio/magicMirrorLogo.png")} alt="" />
                 <Row>
                     <Col>
                         <h6>Technologies</h6><p>Javascript, Typescript, NPM</p>

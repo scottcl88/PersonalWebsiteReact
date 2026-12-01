@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import React from 'react';
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
@@ -9,7 +10,7 @@ function SurfNEatModal() {
                 <Modal.Title>Surf-N-Eat</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <img className="mb-3 modal-image" src={require("../../assets/img/portfolio/surf_n_eat2.png")} alt="" />
+                <img className="mb-3 modal-image" src={img("./portfolio/surf_n_eat2.png")} alt="" />
                 <Row>
                     <Col>
                         <h6>Technologies</h6><p>.Net 6, Angular, Ionic, CapacitorJS, AWS, Azure</p>

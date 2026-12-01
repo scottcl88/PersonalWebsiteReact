@@ -1,3 +1,4 @@
+import { img } from "../../assets/img";
 import { Col, Modal, Row } from 'react-bootstrap';
 import '../../site';
 
@@ -8,7 +9,7 @@ function TpLinkModal() {
                 <Modal.Title>TP Link Control</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                 <img className="mb-3 modal-image image-fluid" style={{ marginLeft: "35%", height: "150px", width: "250px" }} src={require("../../assets/img/portfolio/nodejs.png")} alt="" />              
+                 <img className="mb-3 modal-image image-fluid" style={{ marginLeft: "35%", height: "150px", width: "250px" }} src={img("./portfolio/nodejs.png")} alt="" />              
                 <Row>
                     <Col>
                         <h6>Technologies</h6><p>Node JS, NPM, Puppeteer, Nexe</p>
