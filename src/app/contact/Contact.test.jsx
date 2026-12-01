@@ -5,12 +5,22 @@ import Contact from './Contact';
 
 vi.mock('axios');
 
+// The component executes reCAPTCHA v3 before posting; stub it so the token is
+// deterministic in tests.
+const mockGrecaptcha = {
+  ready: (cb: () => void) => cb(),
+  execute: vi.fn(),
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
+  mockGrecaptcha.execute.mockResolvedValue('test-token');
+  (window as any).grecaptcha = mockGrecaptcha;
 });
 
 afterEach(() => {
   cleanup();
+  delete (window as any).grecaptcha;
 });
 
 function fillAndSubmit() {
@@ -21,14 +31,21 @@ function fillAndSubmit() {
   fireEvent.submit(screen.getByRole('button', { name: /send message/i }).closest('form'));
 }
 
-test('posts the sender email, name, subject and message to the email function (regression: mailto swap dropped the sender)', async () => {
+test('posts the form to the shared email service with formId and botToken', async () => {
   axios.post.mockResolvedValue({ status: 200 });
   render(<Contact />);
   fillAndSubmit();
   await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
   const [url, payload] = axios.post.mock.calls[0];
-  expect(url).toMatch(/scottcl-emailfunction\.azurewebsites\.net\/api\/SendEmail$/);
-  expect(payload).toEqual({ FromEmail: 'ada@example.com', Name: 'Ada', Subject: 'Hello', Message: 'Hi Scott' });
+  expect(url).toMatch(/submitContactForm$/);
+  expect(payload).toEqual({
+    formId: 'portfolio-contact',
+    name: 'Ada',
+    email: 'ada@example.com',
+    subject: 'Hello',
+    message: 'Hi Scott',
+    botToken: 'test-token',
+  });
   expect(await screen.findByText('Message sent!')).toBeInTheDocument();
 });
 
