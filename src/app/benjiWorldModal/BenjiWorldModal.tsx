@@ -12,12 +12,12 @@ function BenjiWorldModal() {
                 <img className="mb-3 modal-image image-fluid" style={{ marginLeft: "35%", height: "200px", width: "200px" }} src={img("./portfolio/blazor_wasm.png")} alt="" />
                 <Row>
                     <Col>
-                        <h6>Technologies</h6><p>.Net Standard 2.1, Blazor Web Assembly. NHibernate, Radzen UI</p>
+                        <h6>Technologies</h6><p>.NET 8, Blazor Server (modernized from WASM). NHibernate, Radzen UI, FluentMigrator</p>
                     </Col>
                 </Row>
                 <Row>
                     <Col>
-                        <h6>Created</h6><p>2020</p>
+                        <h6>Created</h6><p>2020 • Modernized Nov 2026</p>
                     </Col>
                 </Row>
                 <Row>
@@ -37,7 +37,8 @@ function BenjiWorldModal() {
                 <Row>
                     <Col><h6>Description</h6>
                         <p>
-                            Benji World is a simple Blazor Web Assembly app I created to record my dog, Benji, records and information for fun.
+                            Benji World is a personal Blazor app I created to record my dog Benji's health records, photos, and memories. 
+                            <br/><small>✓ Modernized from legacy WASM 2019 → .NET 8 Server model Nov 2026</small>
                         </p>
                     </Col>
                 </Row>
