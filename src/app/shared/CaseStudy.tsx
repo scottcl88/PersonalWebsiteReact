@@ -9,7 +9,11 @@ function CaseStudyBlock({ study }: Props) {
   return (
     <article className="case-study" id={study.id}>
       <header className="case-study-header">
-        <span className="eyebrow">{study.tag}</span>
+        <ul className="case-tags" aria-label="Project type">
+          {study.tag.split(' · ').map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
         <h3>{study.title}</h3>
       </header>
 
