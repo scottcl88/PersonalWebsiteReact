@@ -14,7 +14,7 @@ function Resume() {
   const download = async (file: string) => {
     setError(false);
     try {
-      const res = await fetch(BASE + file);
+      const res = await fetch(BASE + file + '?v=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) throw new Error('Network response was not ok');
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
@@ -36,10 +36,9 @@ function Resume() {
       <div className="container">
         <span className="eyebrow">Resume</span>
         <h1>Scott Lewis</h1>
-        <p className="muted">
-          Senior Full-Stack Software Developer &amp; Team Lead &middot;{' '}
-          <a href="https://www.linkedin.com/in/sclewis1" target="_blank" rel="noreferrer">linkedin.com/in/sclewis1</a>{' '}
-          &middot;{' '}
+        <p className="muted resume-meta">
+          <span>Senior Full-Stack Software Developer &amp; Team Lead</span>
+          <a href="https://www.linkedin.com/in/sclewis1" target="_blank" rel="noreferrer">linkedin.com/in/sclewis1</a>
           <a href="https://www.scottcl.com">scottcl.com</a>
         </p>
 
