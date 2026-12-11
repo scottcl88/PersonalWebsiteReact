@@ -17,7 +17,7 @@ function Home() {
           <span className="eyebrow">Senior Full-Stack Software Developer &amp; Team Lead</span>
           <h1>Scott Lewis</h1>
           <p className="lead">
-            10+ years shipping .NET web applications, APIs, and customer-facing front ends —
+            10 years shipping .NET web applications, APIs, and customer-facing front ends —
             from SQL Server to the browser. I lead technical delivery, mentor developers, and
             brought AI-assisted development to a regulated credit union.
           </p>

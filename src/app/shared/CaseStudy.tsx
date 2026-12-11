@@ -9,7 +9,7 @@ function CaseStudyBlock({ study }: Props) {
   return (
     <article className="case-study" id={study.id}>
       <header className="case-study-header">
-        <span className="case-study-tag">{study.tag}</span>
+        <span className="eyebrow">{study.tag}</span>
         <h3>{study.title}</h3>
       </header>
 
