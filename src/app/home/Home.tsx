@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import CaseStudyBlock from '../shared/CaseStudy';
 import { caseStudies } from '../data';
-import { img } from '../../assets/img';
+import profilePic from '../../assets/img/ProfilePic2.png';
 
 function Home() {
   const featured = [caseStudies[0], caseStudies[3]]; // Shark Tooth Tracker, OpenClaw
@@ -12,7 +12,7 @@ function Home() {
       <section className="hero" id="page-top">
         <div className="container">
           <div className="hero-avatar">
-            <img src={img('./ProfilePic2.png')} alt="Portrait of Scott Lewis" />
+            <img src={profilePic} alt="Portrait of Scott Lewis" />
           </div>
           <span className="eyebrow">Senior Full-Stack Software Developer &amp; Team Lead</span>
           <h1>Scott Lewis</h1>

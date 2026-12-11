@@ -91,6 +91,7 @@ function Resume() {
               <li>Led adoption of feature flags (GitFlow) and built scheduling middleware so features and content launch on a set date without a deployment.</li>
               <li>Engineered a C#/.NET SMS automation API that sends ~200 messages daily (previously manual), saving ~2 hours per employee per day on loan processing while improving accuracy and SMS compliance.</li>
               <li>Mentored junior developers via code reviews, pair programming, demos, and presentations; refined requirements and promoted Scrum with Kanban across the organization.</li>
+              <li>Took over Sugar CRM and Azure integration work after a teammate&rsquo;s departure while maintaining Keystone core-banking batch scripts.</li>
               <li>Configured IIS and Azure DevOps pipelines/releases for seamless on-premises deployment.</li>
             </ul>
           </div>

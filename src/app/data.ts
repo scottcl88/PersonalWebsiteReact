@@ -31,7 +31,7 @@ export const caseStudies: CaseStudy[] = [
     problem: 'Hobbyists tracking beach finds had no purpose-built tool to capture photos, location, and collection history in one place.',
     solution: 'Built and shipped a cross-platform mobile app with camera capture, location recording, and Firebase cloud storage, published through both app stores.',
     outcome: 'A live production consumer app, maintained through multiple major framework upgrades — demonstrating full product ownership across mobile UI, cloud data, and store release cycles.',
-    tech: ['Angular', 'Ionic', 'Capacitor', 'Firebase', 'TypeScript'],
+    tech: ['Angular 18', 'Ionic 8', 'Capacitor 7', 'Firebase', 'TypeScript'],
     links: [
       { label: 'Live site', href: 'https://www.sharktoothtracker.com' },
       { label: 'GitHub', href: 'https://github.com/scottcl88/shark-tooth-tracker-app' },
