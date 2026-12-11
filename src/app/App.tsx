@@ -1,4 +1,5 @@
 import './App.scss';
+import './theme.css';
 import React, { useEffect } from 'react';
 import { Route, Routes, useLocation } from "react-router-dom";
 import Home from './home/Home';
@@ -37,21 +38,18 @@ function App() {
       <RouteScrollHandler />
 
       <a className="fab-schedule" href="https://tidycal.com/scottcl" target="_blank" rel="noreferrer">
-        <div className="fab-schedule-child">
-          <i className="fas fa-calendar mr-2"></i>Schedule time with me!</div>
+        Schedule time with me
       </a>
       <Header />
       <main role="main">
-        <div style={{ marginTop: "50px" }}>
-          <Routes>
+        <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/home" element={<Home />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/resume" element={<Resume />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/about" element={<About />} />
-          </Routes>
-        </div>
+        </Routes>
       </main>
       <Footer />
     </div>
