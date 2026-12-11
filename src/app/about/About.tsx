@@ -9,7 +9,7 @@ function About() {
         <h1>Scott Lewis</h1>
 
         <p className="lead">
-          I&rsquo;m a senior full-stack software developer based in Columbus, Ohio, with 10+
+          I&rsquo;m a senior full-stack software developer based in Columbus, Ohio, with 10
           years building .NET web applications and APIs, primarily in the financial industry.
           My sweet spot is customer-facing product: I&rsquo;m as comfortable shipping front-end
           features in Angular, React, and TypeScript as I am designing the SQL Server schema

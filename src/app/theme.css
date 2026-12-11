@@ -104,7 +104,7 @@ h1 { font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -0.02em; }
 h2 { font-size: clamp(1.625rem, 3vw, 2.125rem); }
 h3 { font-size: 1.375rem; }
 
-p { margin: 0 0 var(--space-4); max-width: 65ch; }
+p { margin: 0 0 var(--space-4); }
 
 img { max-width: 100%; height: auto; }
 
@@ -385,20 +385,12 @@ main {
 }
 
 .case-study-header {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .case-study h3 {
   margin: 0;
-}
-
-.case-study-tag {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
+  font-size: 1.5rem;
 }
 
 .case-body {
