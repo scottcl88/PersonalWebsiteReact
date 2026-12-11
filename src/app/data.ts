@@ -38,6 +38,17 @@ export const caseStudies: CaseStudy[] = [
     ],
   },
   {
+    id: 'license-plate-mania',
+    title: 'License Plate Mania',
+    tag: 'Mobile · Published',
+    pitch: 'A cross-platform mobile game for spotting license plates on road trips — live at platemania.net with 1,000+ monthly active users.',
+    problem: 'Road-trippers playing the classic license-plate game had no easy way to track which plates they had spotted across states.',
+    solution: 'Built an Angular + Ionic + Capacitor app with an SVG map, location recording, and Firebase cloud sync, published to the app stores.',
+    outcome: '1,000+ monthly active users and ~30 concurrent at a time — a published consumer app with real, sustained usage.',
+    tech: ['Angular', 'Ionic', 'Capacitor', 'Firebase'],
+    links: [{ label: 'Live site', href: 'https://www.platemania.net' }],
+  },
+  {
     id: 'recipe-lewis',
     title: 'Recipe Lewis',
     tag: 'Full-Stack · Product · Live',
@@ -90,16 +101,19 @@ export const caseStudies: CaseStudy[] = [
 ];
 
 export const certs: Cert[] = [
-  { title: 'Microsoft Azure Developer Associate', issuer: 'Microsoft', href: 'https://learn.microsoft.com/api/credentials/share/en-us/ScottLewis-7553/247849C431B9FFF8?sharingId=C35526628A17196' },
-  { title: 'Microsoft Azure Fundamentals', issuer: 'Microsoft', href: 'https://learn.microsoft.com/api/credentials/share/en-us/ScottLewis-7553/F460AE7F7DEEE3E?sharingId=C35526628A17196' },
-  { title: 'Professional Scrum Master I', issuer: 'Scrum.org', href: 'https://www.credly.com/badges/8b74256a-8be0-4940-bd79-9b61c2ad1671/public_url' },
-  { title: 'Professional Scrum Master II', issuer: 'Scrum.org', href: 'https://www.credly.com/badges/f50b875f-d1b4-45c9-b1e2-d831e26cf6a8/public_url' },
-  { title: 'Professional Scrum Developer I', issuer: 'Scrum.org', href: 'https://www.credly.com/badges/cce45617-0798-45e0-b36c-0bf97ad29a7f/public_url' },
-  { title: 'Professional Scrum with Kanban I', issuer: 'Scrum.org', href: 'https://www.credly.com/badges/a1b1259f-3b66-4fe4-baba-02090924c482/public_url' },
+  { title: 'Microsoft Certified: Azure Fundamentals', issuer: 'Microsoft · 2024', href: 'https://learn.microsoft.com/api/credentials/share/en-us/ScottLewis-7553/F460AE7F7DEEE3E?sharingId=C35526628A17196' },
+  { title: 'Professional Scrum Master II', issuer: 'Scrum.org · 2022', href: 'https://www.credly.com/badges/f50b875f-d1b4-45c9-b1e2-d831e26cf6a8/public_url' },
+  { title: 'Professional Scrum Developer I', issuer: 'Scrum.org · 2022', href: 'https://www.credly.com/badges/cce45617-0798-45e0-b36c-0bf97ad29a7f/public_url' },
+  { title: 'Software Development Lifecycle', issuer: 'University of Montana (Coursera) · 2022', href: 'https://www.coursera.org/account/accomplishments/specialization/JXJBFXDFKVWM' },
+  { title: 'Cybersecurity for Everyone', issuer: 'University of Maryland (Coursera) · 2022', href: 'https://www.coursera.org/account/accomplishments/verify/6Q4JMSH3B5TR' },
+  { title: 'Cybersecurity IT Fundamentals Specialization', issuer: 'IBM (Coursera) · 2022', href: 'https://www.credly.com/badges/a355d374-aa24-4ee8-8313-8f9805520381/public_url' },
+  { title: 'OPSWAT Associate Certificates (8 total)', issuer: 'OPSWAT Academy · 2022' },
+  { title: 'Strategic Leadership and Management', issuer: 'University of Illinois (Coursera) · 2022', href: 'https://coursera.org/verify/specialization/EM3ETRZCCXYM' },
+  { title: 'Corporate Strategy', issuer: 'University of Illinois (Coursera) · 2022', href: 'https://www.coursera.org/account/accomplishments/certificate/X8VFNFEB7W67' },
+  { title: 'Google Project Management Certificate', issuer: 'Coursera · 2022', href: 'https://www.credly.com/badges/178cfced-8e09-4f47-8a75-2b0f35bc5bff/public_url' },
 ];
 
 export const otherProjects: OtherProject[] = [
-  { title: 'License Plate Mania', oneLine: 'Road-trip plate-spotting game.', tech: 'React' },
   { title: 'Surf-N-Eat', oneLine: 'Location-based dining finder.', tech: 'Web' },
   { title: 'MMM-DynamicWeather', oneLine: 'Weather module for MagicMirror.', tech: 'Node.js' },
   { title: 'Benji World', oneLine: 'Interactive children\u2019s project.', tech: 'Web' },

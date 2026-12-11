@@ -5,7 +5,7 @@ import { caseStudies } from '../data';
 import profilePic from '../../assets/img/ProfilePic2.png';
 
 function Home() {
-  const featured = [caseStudies[0], caseStudies[3]]; // Shark Tooth Tracker, OpenClaw
+  const featured = [caseStudies[0], caseStudies[1]]; // Shark Tooth Tracker, License Plate Mania
 
   return (
     <div className="home">
@@ -18,8 +18,8 @@ function Home() {
           <h1>Scott Lewis</h1>
           <p className="lead">
             10+ years shipping .NET web applications, APIs, and customer-facing front ends —
-            from SQL Server to the browser. I lead technical delivery, mentor developers,
-            and automate real work.
+            from SQL Server to the browser. I lead technical delivery, mentor developers, and
+            brought AI-assisted development to a regulated credit union.
           </p>
           <div className="hero-ctas">
             <a className="btn btn-primary" href="#portfolio-home">View case studies</a>
