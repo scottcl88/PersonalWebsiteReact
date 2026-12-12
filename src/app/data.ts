@@ -83,7 +83,7 @@ export const caseStudies: CaseStudy[] = [
     pitch: 'My portfolio, built with React and deployed on AWS Amplify. The latest redesign was done with AI agents under my direction.',
     problem: 'A public home for my work and resume.',
     solution: 'A React, Vite, and TypeScript single-page app with project pages, certifications, a skills table served from Azure Blob Storage, a contact form, and an on-page resume, deployed with AWS Amplify.',
-    outcome: 'Live at scottcl.com. The December 2026 redesign used specialist AI agents, independent review of each change, and live verification after each deploy.',
+    outcome: 'Live at scottcl.com. The December 2026 redesign used specialist AI agents, independent review of the larger changes, and live verification after each deploy.',
     tech: ['React', 'Vite', 'TypeScript', 'AWS Amplify', 'Azure Blob Storage'],
     links: [
       { label: 'Live site', href: 'https://www.scottcl.com' },
