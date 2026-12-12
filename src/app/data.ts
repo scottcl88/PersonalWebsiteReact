@@ -152,3 +152,58 @@ export const skillGroups: { name: string; skills: string[] }[] = [
   { name: 'AI tools', skills: ['GitHub Copilot', 'Claude', 'AGENTS.md & Copilot instructions', 'MCP'] },
   { name: 'Also', skills: ['React', 'Ionic', 'Capacitor', 'Firebase', 'Blazor', 'Vue', 'Node JS', 'NHibernate', 'ActiveMQ', 'API Management', 'Swagger', 'Splunk', 'Jenkins', 'Sugar CRM', 'Google Analytics', 'Agile Scrum with Kanban'] },
 ];
+
+export interface WorkItem {
+  title: string;
+  tags: string[];
+  summary: string;
+  tech: string[];
+  href?: string;
+}
+
+// Achieva Credit Union projects, summarized from the final resume. No company code is public.
+export const professionalWork: WorkItem[] = [
+  {
+    title: 'Public website modernization',
+    tags: ['Achieva Credit Union', 'Led'],
+    summary: 'Led technical delivery and modernization of the credit union\u2019s public website, moving a legacy monolith to .NET 10, ASP.NET Core MVC, Entity Framework Core, and MS SQL on load-balanced IIS servers. Partnered with Marketing on redesigns, promotional pages, A/B testing, and SEO.',
+    tech: ['.NET 10', 'ASP.NET Core MVC', 'Entity Framework Core', 'SQL Server', 'IIS'],
+  },
+  {
+    title: 'Documents and images to Azure Blob Storage',
+    tags: ['Achieva Credit Union', 'Architected'],
+    summary: 'Architected the move through a new API module with local server caching, keeping vendor-referenced links live and removing redeploys for content changes.',
+    tech: ['Azure Blob Storage', '.NET', 'API design'],
+  },
+  {
+    title: 'Automated testing with Sauce Labs',
+    tags: ['Achieva Credit Union', 'Led'],
+    summary: 'Led a Sauce Labs proof of concept and built smoke and regression test suites that run in Azure DevOps pipelines.',
+    tech: ['Selenium WebDriver', 'Reqnroll/BDD', 'NUnit', 'Azure DevOps'],
+  },
+  {
+    title: 'Locations page',
+    tags: ['Achieva Credit Union', 'Shipped'],
+    summary: 'Shipped a redesigned Locations page with an interactive map, opt-in geolocation, and filters, with click and conversion tracking in Google Analytics.',
+    tech: ['Interactive map', 'Geolocation', 'Google Analytics'],
+  },
+  {
+    title: 'Feature flags and scheduled launches',
+    tags: ['Achieva Credit Union', 'Led'],
+    summary: 'Led the adoption of feature flags with GitFlow, plus scheduling middleware so features and content launch on a set date without a deployment.',
+    tech: ['Feature flags', 'GitFlow', '.NET middleware'],
+  },
+  {
+    title: 'SMS workflow automation',
+    tags: ['Achieva Credit Union', 'Engineered'],
+    summary: 'Engineered a C# .NET API that automates internal department workflows via SMS, with significant time and cost savings, and built a broadcast relay Marketing used to coordinate event volunteers.',
+    tech: ['C#', '.NET', 'SMS'],
+  },
+  {
+    title: 'GitHub Copilot Business adoption',
+    tags: ['Achieva Credit Union', 'Authored'],
+    summary: 'Authored the business case that won CTO and CISO approval, and established the team\u2019s AI guardrails.',
+    tech: ['GitHub Copilot', 'AGENTS.md', 'MCP'],
+    href: '/ai',
+  },
+];

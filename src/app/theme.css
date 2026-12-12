@@ -903,3 +903,53 @@ a.cert-chip:hover {
     z-index: 1;
   }
 }
+
+/* ===== AI page: stats, summit takeaways, subheads ===== */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: var(--space-6) 0 var(--space-3);
+}
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 12rem;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.stat dt { color: var(--text-muted); font-size: 0.9375rem; }
+.stat dd {
+  margin: 0;
+  font-size: clamp(2.25rem, 6vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent);
+}
+.takeaways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+.takeaways li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.takeaways .flow-num { margin: 0; }
+.subhead {
+  margin: var(--space-8) 0 var(--space-3);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.ai-openclaw .subhead:first-of-type { margin-top: var(--space-6); }

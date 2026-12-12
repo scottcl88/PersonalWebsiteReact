@@ -3,7 +3,7 @@ import axios from 'axios';
 import Papa from 'papaparse';
 import { Link } from 'react-router-dom';
 import ProjectCard from '../shared/ProjectCard';
-import { orderedCaseStudies, certs, certGroups, otherProjects, skillGroups } from '../data';
+import { orderedCaseStudies, certs, certGroups, otherProjects, professionalWork, skillGroups } from '../data';
 
 function experienceFormatter(cell: string | number): string {
   const n = Number(cell);
@@ -77,23 +77,52 @@ function Portfolio() {
         <span className="eyebrow">Work</span>
         <h1>Portfolio</h1>
         <p className="lead">
-          Shipped products, legacy modernization, and applied AI. Open any project for the
-          problem, solution, and outcome.
+          What I have led at work, and what I have built on my own. Open a personal project for
+          the problem, solution, and outcome.
         </p>
       </div>
 
       <nav className="section-nav" aria-label="On this page">
         <div className="container">
           <ul>
-            <li><Link to={{ hash: '#projects' }}>Projects</Link></li>
+            <li><Link to={{ hash: '#professional' }}>Professional work</Link></li>
+            <li><Link to={{ hash: '#projects' }}>Personal projects</Link></li>
             <li><Link to={{ hash: '#skills' }}>Skills</Link></li>
             <li><Link to={{ hash: '#certifications' }}>Certifications</Link></li>
           </ul>
         </div>
       </nav>
 
+      <section className="container work-section" id="professional">
+        <h2 className="section-heading">Professional work</h2>
+        <p className="muted">Projects I have led or built at Achieva Credit Union. These are summaries; the code belongs to Achieva.</p>
+        <div className="project-grid">
+          {professionalWork.map((w) => (
+            <article className="project-card" key={w.title}>
+              <ul className="case-tags" aria-label="Company and role">
+                {w.tags.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+              <h3>{w.title}</h3>
+              <p className="project-pitch">{w.summary}</p>
+              <div className="tech-chips">
+                {w.tech.map((t) => (
+                  <span className="chip" key={t}>{t}</span>
+                ))}
+              </div>
+              {w.href && (
+                <div className="project-actions">
+                  <Link to={w.href}>Read more &rarr;</Link>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="container work-section" id="projects">
-        <h2 className="section-heading">Projects</h2>
+        <h2 className="section-heading">Personal projects</h2>
         <div className="project-grid">
           {orderedCaseStudies.map((study) => (
             <ProjectCard key={study.id} study={study} />
