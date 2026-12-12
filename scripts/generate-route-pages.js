@@ -5,8 +5,8 @@ const siteUrl = 'https://www.scottcl.com';
 const routes = {
   about: {
     title: 'About',
-    description: 'Learn more about Scott Lewis, a senior full stack developer with experience in software architecture, mentoring, and delivering modern digital products.',
-    keywords: 'About Scott Lewis, senior full stack developer, software engineering leader, mentoring, team leadership',
+    description: 'Learn more about Scott Lewis, a senior full-stack software developer with experience in software architecture, mentoring, and delivering modern digital products.',
+    keywords: 'About Scott Lewis, senior full-stack software developer, software engineering leader, mentoring, team leadership',
   },
   ai: {
     title: 'AI Engineering',
@@ -15,18 +15,18 @@ const routes = {
   },
   portfolio: {
     title: 'Portfolio & Projects',
-    description: 'Explore Scott Lewis’s portfolio of full stack projects, software engineering work, and product builds across web, cloud, and developer tooling.',
+    description: 'Explore Scott Lewis’s portfolio of full-stack projects, software engineering work, and product builds across web, cloud, and developer tooling.',
     keywords: 'Scott Lewis portfolio, software projects, React portfolio, .NET projects, cloud applications, developer portfolio',
   },
   resume: {
     title: 'Resume',
-    description: 'View Scott Lewis’s resume for full stack development, architecture, leadership, and cloud engineering experience.',
-    keywords: 'Scott Lewis resume, full stack developer resume, software engineering experience, .NET developer CV, cloud architect experience',
+    description: 'View Scott Lewis’s resume for full-stack development, architecture, leadership, and Azure integration experience.',
+    keywords: 'Scott Lewis resume, full-stack developer resume, software engineering experience, .NET developer CV, Azure experience',
   },
   contact: {
     title: 'Contact',
     description: 'Contact Scott Lewis to discuss software engineering, product development, and technical leadership opportunities.',
-    keywords: 'Contact Scott Lewis, software engineering opportunities, full stack developer hire, contact developer',
+    keywords: 'Contact Scott Lewis, software engineering opportunities, full-stack developer hire, contact developer',
   },
 };
 

@@ -9,30 +9,28 @@ function About() {
         <h1>Scott Lewis</h1>
 
         <p className="lead">
-          I&rsquo;m a senior full-stack software developer based in Columbus, Ohio, with 10
-          years building .NET web applications and APIs, primarily in the financial industry.
-          My sweet spot is customer-facing product: I&rsquo;m as comfortable shipping front-end
-          features in Angular, React, and TypeScript as I am designing the SQL Server schema
-          and ASP.NET Core APIs behind them — and wiring up the Azure infrastructure and
-          pipelines in between.
+          I&rsquo;m a senior full-stack software developer with 10 years of experience building
+          .NET web applications and APIs, primarily in the financial industry. My sweet spot is
+          customer-facing product: I&rsquo;m as comfortable shipping front-end features in
+          Angular and TypeScript as I am designing the SQL Server schema and ASP.NET Core APIs
+          behind them, and wiring up the Azure services and pipelines in between.
         </p>
 
         <h2 className="section-heading">Leadership</h2>
         <p>
           Leadership is a through-line in my career. At Stretto I was promoted to development
-          team lead within two years, ran Scrum Master duties, and interviewed and mentored
-          new team members. At Achieva Credit Union I&rsquo;ve mentored junior developers through
-          reviews, pairing, and presentations, and I wrote the business case that won CTO and
-          CISO approval to bring GitHub Copilot Business — with team-level AI guardrails —
-          to the organization.
+          team lead within two years, performed Scrum Master responsibilities, and interviewed
+          and mentored new team members. At Achieva Credit Union I mentor junior developers
+          through code reviews, pair programming, demos, and presentations, and I wrote the
+          business case that won CTO and CISO approval for GitHub Copilot Business, with
+          team-level AI guardrails.
         </p>
 
         <h2 className="section-heading">Beyond the day job</h2>
         <p>
-          I keep building: a production mobile app on the iOS and Android stores, a family
-          recipe platform, self-hosted AI automation infrastructure, and a modernized 1997
-          video game. Same curiosity, same completion instinct — I like taking things from
-          idea to shipped.
+          I keep building: mobile apps with real users, a family recipe site, a self-hosted AI
+          setup, and a multiplayer game prototype. I like taking things from idea to something
+          people use.
         </p>
 
         <p>

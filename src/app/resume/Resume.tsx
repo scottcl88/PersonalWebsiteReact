@@ -83,7 +83,7 @@ function Resume() {
             <div className="cat"><strong>Cloud and DevOps</strong><span>Azure Functions, Azure Blob Storage, Azure Key Vault, Azure DevOps Pipelines, IIS, Git with GitFlow, feature flags</span></div>
             <div className="cat"><strong>Testing and quality</strong><span>Selenium WebDriver, Sauce Labs, NUnit, Reqnroll/BDD, Karma, Jasmine, SonarQube, Checkmarx, Postman</span></div>
             <div className="cat"><strong>AI tools</strong><span>GitHub Copilot, Claude, AGENTS.md and Copilot instructions, MCP</span></div>
-            <div className="cat"><strong>Also</strong><span>React, Ionic, Capacitor, Firebase, Blazor, Vue, Node JS, NHibernate, ActiveMQ, API Management, Swagger, Splunk, Jenkins, Sugar CRM, Google Analytics, Agile Scrum with Kanban</span></div>
+            <div className="cat"><strong>Also</strong><span>React, Ionic, Capacitor, Firebase, Blazor, Vue, Node.js, NHibernate, ActiveMQ, API Management, Swagger, Splunk, Jenkins, Sugar CRM, Google Analytics, Agile Scrum with Kanban</span></div>
           </div>
         </section>
 
@@ -158,7 +158,7 @@ function Resume() {
               <span className="dates">Dec 2016 &ndash; May 2017 &middot; Columbus, OH</span>
             </div>
             <ul>
-              <li>Built and maintained reusable Node JS microservices delivering data professors use in their tenure dossiers.</li>
+              <li>Built and maintained reusable Node.js microservices delivering data professors use in their tenure dossiers.</li>
               <li>Translated application requirements into SQL, PostgreSQL, and Mongoose procedures and queries.</li>
             </ul>
           </div>

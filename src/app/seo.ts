@@ -2,14 +2,15 @@ import { useEffect } from 'react';
 import { Location } from 'react-router-dom';
 
 const SITE_URL = 'https://www.scottcl.com';
-const DEFAULT_TITLE = 'Scott Lewis | Senior Full Stack Developer';
-const DEFAULT_DESCRIPTION = 'Scott Lewis is a senior full stack developer specializing in React, .NET, cloud architecture, and product engineering for modern web applications.';
+const DEFAULT_TITLE = 'Scott Lewis | Senior Full-Stack Software Developer';
+const DEFAULT_DESCRIPTION = 'Scott Lewis is a senior full-stack software developer and team lead with 10 years building .NET web applications, APIs, and Azure integrations, and bringing AI-assisted development to a regulated credit union.';
 
 type PageMetadata = {
   title?: string;
   description?: string;
   keywords?: string;
   image?: string;
+  noindex?: boolean;
 };
 
 function setMetaTag(attributes: Record<string, string>): void {
@@ -50,22 +51,22 @@ export function getPageMetadata(pathname: string): PageMetadata {
     case '/portfolio':
       return {
         title: 'Portfolio & Projects',
-        description: 'Explore Scott Lewis’s portfolio of full stack projects, software engineering work, and product builds across web, cloud, and developer tooling.',
+        description: 'Explore Scott Lewis’s portfolio of full-stack projects, software engineering work, and product builds across web, cloud, and developer tooling.',
         keywords: 'Scott Lewis portfolio, software projects, React portfolio, .NET projects, cloud applications, developer portfolio',
         image: '/android-chrome-512x512.png',
       };
     case '/resume':
       return {
         title: 'Resume',
-        description: 'View Scott Lewis’s resume for full stack development, architecture, leadership, and cloud engineering experience.',
-        keywords: 'Scott Lewis resume, full stack developer resume, software engineering experience, .NET developer CV, cloud architect experience',
+        description: 'View Scott Lewis’s resume for full-stack development, architecture, leadership, and Azure integration experience.',
+        keywords: 'Scott Lewis resume, full-stack developer resume, software engineering experience, .NET developer CV, Azure experience',
         image: '/android-chrome-512x512.png',
       };
     case '/about':
       return {
         title: 'About',
-        description: 'Learn more about Scott Lewis, a senior full stack developer with experience in software architecture, mentoring, and delivering modern digital products.',
-        keywords: 'About Scott Lewis, senior full stack developer, software engineering leader, mentoring, team leadership',
+        description: 'Learn more about Scott Lewis, a senior full-stack software developer with experience in software architecture, mentoring, and delivering modern digital products.',
+        keywords: 'About Scott Lewis, senior full-stack software developer, software engineering leader, mentoring, team leadership',
         image: '/android-chrome-512x512.png',
       };
     case '/ai':
@@ -79,17 +80,24 @@ export function getPageMetadata(pathname: string): PageMetadata {
       return {
         title: 'Contact',
         description: 'Contact Scott Lewis to discuss software engineering, product development, and technical leadership opportunities.',
-        keywords: 'Contact Scott Lewis, software engineering opportunities, full stack developer hire, contact developer',
+        keywords: 'Contact Scott Lewis, software engineering opportunities, full-stack developer hire, contact developer',
         image: '/android-chrome-512x512.png',
       };
     case '/home':
     case '/':
-    default:
       return {
         title: DEFAULT_TITLE,
         description: DEFAULT_DESCRIPTION,
-        keywords: 'Scott Lewis, senior full stack developer, React developer, .NET developer, cloud engineer, portfolio, software engineering',
+        keywords: 'Scott Lewis, senior full-stack software developer, Angular developer, .NET developer, Azure, portfolio, software engineering',
         image: '/android-chrome-512x512.png',
+      };
+    default:
+      return {
+        title: 'Page not found',
+        description: 'This page does not exist on scottcl.com.',
+        keywords: '',
+        image: '/android-chrome-512x512.png',
+        noindex: true,
       };
   }
 }
@@ -110,7 +118,7 @@ export function usePageMetadata(pathname: string) {
 
     setMetaTag({ name: 'description', content: description });
     setMetaTag({ name: 'keywords', content: meta.keywords || '' });
-    setMetaTag({ name: 'robots', content: 'index, follow, max-image-preview:large, max-snippet:-1' });
+    setMetaTag({ name: 'robots', content: meta.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1' });
     setMetaTag({ name: 'author', content: 'Scott Lewis' });
     setMetaTag({ name: 'canonical', content: canonicalUrl });
     setMetaTag({ property: 'og:type', content: 'website' });
@@ -124,8 +132,6 @@ export function usePageMetadata(pathname: string) {
     setMetaTag({ name: 'twitter:title', content: fullTitle });
     setMetaTag({ name: 'twitter:description', content: description });
     setMetaTag({ name: 'twitter:image', content: imageUrl });
-    setMetaTag({ name: 'twitter:site', content: '@scottcl88' });
-    setMetaTag({ name: 'twitter:creator', content: '@scottcl88' });
     setMetaTag({ name: 'theme-color', content: '#1a89bc' });
     setMetaTag({ name: 'application-name', content: 'Scott Lewis Portfolio' });
 
@@ -143,7 +149,7 @@ export function usePageMetadata(pathname: string) {
       '@context': 'https://schema.org',
       '@type': 'Person',
       name: 'Scott Lewis',
-      jobTitle: 'Senior Full Stack Developer',
+      jobTitle: 'Senior Full-Stack Software Developer',
       description,
       url: SITE_URL,
       sameAs: [
@@ -156,10 +162,11 @@ export function usePageMetadata(pathname: string) {
         addressCountry: 'US',
       },
       knowsAbout: [
-        'React',
         '.NET',
-        'Full Stack Development',
-        'Cloud Architecture',
+        'Angular',
+        'Full-Stack Development',
+        'Azure',
+        'AI-Assisted Development',
         'Software Engineering',
         'Product Engineering',
       ],

@@ -49,9 +49,9 @@ function ProjectCard({ study }: Props) {
       </div>
 
       <div id={panelId} className="project-details" hidden={!open}>
-        <div className="case-block"><h4>Problem</h4><p>{study.problem}</p></div>
-        <div className="case-block"><h4>Solution</h4><p>{study.solution}</p></div>
-        <div className="case-block"><h4>Outcome</h4><p>{study.outcome}</p></div>
+        <div className="case-block"><h4>Goal</h4><p>{study.problem}</p></div>
+        <div className="case-block"><h4>What I built</h4><p>{study.solution}</p></div>
+        <div className="case-block"><h4>Status</h4><p>{study.outcome}</p></div>
       </div>
     </article>
   );

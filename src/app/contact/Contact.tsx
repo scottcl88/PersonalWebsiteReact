@@ -69,13 +69,13 @@ class Contact extends React.Component {
             <div className="contact">
                 <div className="container">
                     <section className="contact-section">
-                        <h2 className="section-title">Contact</h2>
+                        <h1 className="section-title">Contact</h1>
                         <p className="mb-4">If you'd like to reach me, please send an email or use the form below. I will try to get back to you as soon as possible.
                             <br></br><a href="https://tidycal.com/scottcl" id="tidycal-link" target='_blank' rel="noreferrer">You may also schedule time with me.</a>
                         </p>
                         <div className="contact-cards-wrapper">
                             <div className="contact-card">
-                                <h6 className="contact-card-title">Email</h6>
+                                <h2 className="contact-card-title">Email</h2>
                                 <p className="contact-card-content"><a href="mailto:scottcl@outlook.com">scottcl@outlook.com</a></p>
                             </div>
                         </div>
