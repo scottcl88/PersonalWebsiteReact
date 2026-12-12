@@ -56,9 +56,10 @@ test('shows the AI page from the new navigation link', () => {
 
   fireEvent.click(screen.getByRole('link', { name: 'AI' }));
 
-  expect(screen.getByRole('heading', { name: /AI-assisted engineering/i, level: 1 })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /Getting AI approved/i, level: 1 })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'AI' })).toHaveClass('active');
-  expect(screen.getByText(/GitHub Copilot Business rollout/i)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Getting Copilot approved', level: 2 })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'What I learned', level: 2 })).toBeInTheDocument();
 });
 
 test('work page exposes section navigation and expandable project details', () => {
@@ -70,6 +71,8 @@ test('work page exposes section navigation and expandable project details', () =
 
   const nav = screen.getByRole('navigation', { name: 'On this page' });
   expect(nav).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Professional work', level: 2 })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Personal projects', level: 2 })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Skills', level: 2 })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Certifications', level: 2 })).toBeInTheDocument();
 
@@ -78,4 +81,16 @@ test('work page exposes section navigation and expandable project details', () =
   fireEvent.click(first);
   expect(first).toHaveAttribute('aria-expanded', 'true');
   expect(first).toHaveTextContent('Hide details');
+});
+
+test('pages render typographic apostrophes, not escape sequences', () => {
+  for (const path of ['/ai', '/portfolio']) {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(document.body.textContent).not.toMatch(/\\u[0-9a-fA-F]{4}/);
+    unmount();
+  }
 });
