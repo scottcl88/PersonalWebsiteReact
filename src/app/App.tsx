@@ -9,6 +9,7 @@ import Footer from './shared/Footer';
 import Portfolio from './portfolio/Portfolio';
 import Resume from './resume/Resume';
 import Contact from './contact/Contact';
+import AI from './ai/AI';
 import { usePageMetadata } from './seo';
 
 function RouteScrollHandler() {
@@ -49,6 +50,7 @@ function App() {
             <Route path="/resume" element={<Resume />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/about" element={<About />} />
+            <Route path="/ai" element={<AI />} />
         </Routes>
       </main>
       <Footer />

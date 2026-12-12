@@ -68,6 +68,13 @@ export function getPageMetadata(pathname: string): PageMetadata {
         keywords: 'About Scott Lewis, senior full stack developer, software engineering leader, mentoring, team leadership',
         image: '/android-chrome-512x512.png',
       };
+    case '/ai':
+      return {
+        title: 'AI Engineering',
+        description: 'How Scott Lewis uses and architects with AI: GitHub Copilot Business rollout at a regulated credit union, team guardrails, MCP and shared context, and a self-hosted multi-agent workflow with approval gates and independent review.',
+        keywords: 'Scott Lewis AI, AI-assisted development, GitHub Copilot Business, MCP, multi-agent orchestration, AI guardrails, AGENTS.md',
+        image: '/android-chrome-512x512.png',
+      };
     case '/contact':
       return {
         title: 'Contact',

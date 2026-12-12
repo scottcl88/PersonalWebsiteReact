@@ -1,11 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import CaseStudyBlock from '../shared/CaseStudy';
+import ProjectCard from '../shared/ProjectCard';
 import { caseStudies } from '../data';
+import type { CaseStudy } from '../data';
 import profilePic from '../../assets/img/ProfilePic2.png';
 
 function Home() {
-  const featured = [caseStudies[0], caseStudies[1]]; // Shark Tooth Tracker, License Plate Mania
+  const featured = ['license-plate-mania', 'shark-tooth-tracker']
+    .map((id) => caseStudies.find((c) => c.id === id))
+    .filter((c): c is CaseStudy => Boolean(c));
 
   return (
     <div className="home">
@@ -36,9 +39,11 @@ function Home() {
       <section className="section" id="portfolio-home">
         <div className="container">
           <h2 className="section-heading">Portfolio</h2>
-          {featured.map((study) => (
-            <CaseStudyBlock key={study.id} study={study} />
-          ))}
+          <div className="project-grid">
+            {featured.map((study) => (
+              <ProjectCard key={study.id} study={study} />
+            ))}
+          </div>
           <p className="mt-4">
             <Link className="btn btn-outline" to="/portfolio">View all work &rarr;</Link>
           </p>

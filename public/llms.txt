@@ -14,6 +14,7 @@ Scott Lewis is a senior full stack developer focused on building modern web appl
 - Homepage: https://www.scottcl.com/
 - About: https://www.scottcl.com/about
 - Portfolio: https://www.scottcl.com/portfolio
+- AI: https://www.scottcl.com/ai
 - Resume: https://www.scottcl.com/resume
 - Contact: https://www.scottcl.com/contact
 

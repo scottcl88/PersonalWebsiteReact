@@ -46,3 +46,36 @@ test('updates the active navigation link after client-side navigation', () => {
 
   expect(screen.getByRole('link', { name: 'About' })).toHaveClass('active');
 });
+
+test('shows the AI page from the new navigation link', () => {
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>
+  );
+
+  fireEvent.click(screen.getByRole('link', { name: 'AI' }));
+
+  expect(screen.getByRole('heading', { name: /AI-assisted engineering/i, level: 1 })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'AI' })).toHaveClass('active');
+  expect(screen.getByText(/GitHub Copilot Business rollout/i)).toBeInTheDocument();
+});
+
+test('work page exposes section navigation and expandable project details', () => {
+  render(
+    <MemoryRouter initialEntries={['/portfolio']}>
+      <App />
+    </MemoryRouter>
+  );
+
+  const nav = screen.getByRole('navigation', { name: 'On this page' });
+  expect(nav).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Skills', level: 2 })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Certifications', level: 2 })).toBeInTheDocument();
+
+  const [first] = screen.getAllByRole('button', { name: 'Show details' });
+  expect(first).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(first);
+  expect(first).toHaveAttribute('aria-expanded', 'true');
+  expect(first).toHaveTextContent('Hide details');
+});

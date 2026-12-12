@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import Papa from 'papaparse';
-import CaseStudyBlock from '../shared/CaseStudy';
-import { caseStudies, certs, otherProjects } from '../data';
+import { Link } from 'react-router-dom';
+import ProjectCard from '../shared/ProjectCard';
+import { orderedCaseStudies, certs, certGroups, otherProjects, skillGroups } from '../data';
 
 function experienceFormatter(cell: string | number): string {
   const n = Number(cell);
@@ -72,17 +73,32 @@ function Portfolio() {
 
   return (
     <div className="portfolio page">
-      <section className="container" id="portfolio">
+      <div className="container">
         <span className="eyebrow">Work</span>
         <h1>Portfolio</h1>
         <p className="lead">
-          A few projects that show how I work: shipping product end to end, modernizing
-          legacy systems, and applying AI beyond the hype.
+          Shipped products, legacy modernization, and applied AI. Open any project for the
+          problem, solution, and outcome.
         </p>
+      </div>
 
-        {caseStudies.map((study) => (
-          <CaseStudyBlock key={study.id} study={study} />
-        ))}
+      <nav className="section-nav" aria-label="On this page">
+        <div className="container">
+          <ul>
+            <li><Link to={{ hash: '#projects' }}>Projects</Link></li>
+            <li><Link to={{ hash: '#skills' }}>Skills</Link></li>
+            <li><Link to={{ hash: '#certifications' }}>Certifications</Link></li>
+          </ul>
+        </div>
+      </nav>
+
+      <section className="container work-section" id="projects">
+        <h2 className="section-heading">Projects</h2>
+        <div className="project-grid">
+          {orderedCaseStudies.map((study) => (
+            <ProjectCard key={study.id} study={study} />
+          ))}
+        </div>
 
         <details className="more-projects">
           <summary>More projects</summary>
@@ -91,57 +107,87 @@ function Portfolio() {
               <div className="item" key={p.title}>
                 <h4>{p.title}</h4>
                 <p>{p.oneLine}</p>
-                <span className="chip" style={{ marginTop: '0.5rem', display: 'inline-block' }}>{p.tech}</span>
+                <span className="chip">{p.tech}</span>
               </div>
             ))}
           </div>
         </details>
       </section>
 
-      <section className="section container" id="certifications">
-        <h2 className="section-heading">Certifications</h2>
-        <div className="certs-grid">
-          {certs.map((c) => (
-            <a className="cert" key={c.title} href={c.href} target="_blank" rel="noreferrer">
-              <h4>{c.title}</h4>
-              <span className="cert-issuer">{c.issuer}</span>
-            </a>
+      <section className="container work-section" id="skills">
+        <h2 className="section-heading">Skills</h2>
+        <div className="skill-groups">
+          {skillGroups.map((g) => (
+            <div className="skill-group" key={g.name}>
+              <h3>{g.name}</h3>
+              <ul className="chip-list">
+                {g.skills.map((sk) => (
+                  <li className="chip" key={sk}>{sk}</li>
+                ))}
+              </ul>
+            </div>
           ))}
         </div>
+
+        <details className="skills-details">
+          <summary>Experience by skill (years and last used)</summary>
+          <div className="skills-search">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+            <label className="sr-only" htmlFor="skill-search">Search skills</label>
+            <input type="text" id="skill-search" placeholder="Search skills" onChange={search} />
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="skills-table">
+              <thead>
+                <tr>
+                  <th>Skill</th>
+                  <th>Last Used</th>
+                  <th>Professional Experience</th>
+                  <th>Hobby Experience</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isLoading ? (
+                  <tr><td colSpan={4}>Loading&hellip;</td></tr>
+                ) : (
+                  skillList.map((row) => (
+                    <tr key={row.skill}>
+                      <td>{row.skill}</td>
+                      <td>{row.lastUsed}</td>
+                      <td>{experienceFormatter(row.professionalExperience)}</td>
+                      <td>{experienceFormatter(row.hobbyExperience)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
-      <section className="section container" id="skills">
-        <h2 className="section-heading">Skills</h2>
-        <div className="skills-search">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-          <label className="sr-only" htmlFor="skill-search">Search skills</label>
-          <input type="text" id="skill-search" placeholder="Search skills" onChange={search} />
-        </div>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="skills-table">
-            <thead>
-              <tr>
-                <th>Skill</th>
-                <th>Last Used</th>
-                <th>Professional Experience</th>
-                <th>Hobby Experience</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <tr><td colSpan={4}>Loading&hellip;</td></tr>
-              ) : (
-                skillList.map((row) => (
-                  <tr key={row.skill}>
-                    <td>{row.skill}</td>
-                    <td>{row.lastUsed}</td>
-                    <td>{experienceFormatter(row.professionalExperience)}</td>
-                    <td>{experienceFormatter(row.hobbyExperience)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      <section className="container work-section" id="certifications">
+        <h2 className="section-heading">Certifications</h2>
+        <div className="cert-groups">
+          {certGroups.map((group) => (
+            <div className="cert-group" key={group}>
+              <h3>{group}</h3>
+              <ul className="chip-list">
+                {certs.filter((c) => c.group === group).map((c) => (
+                  <li key={c.title}>
+                    {c.href ? (
+                      <a className="chip cert-chip" href={c.href} target="_blank" rel="noreferrer">
+                        {c.title}<span className="cert-year"> &middot; {c.issuer}</span>
+                      </a>
+                    ) : (
+                      <span className="chip cert-chip">
+                        {c.title}<span className="cert-year"> &middot; {c.issuer}</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </section>
     </div>
