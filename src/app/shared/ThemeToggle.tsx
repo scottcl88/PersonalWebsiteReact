@@ -22,7 +22,6 @@ function ThemeToggle() {
     } else {
       root.setAttribute('data-theme', 'light');
     }
-    window.localStorage.setItem('theme', theme);
   }, [theme]);
 
   const isDark = theme === 'dark';
@@ -31,7 +30,12 @@ function ThemeToggle() {
     <button
       type="button"
       className="icon-btn theme-toggle"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      onClick={() => {
+        const next: Theme = isDark ? 'light' : 'dark';
+        // Only an explicit choice is remembered; otherwise follow the system preference.
+        window.localStorage.setItem('theme', next);
+        setTheme(next);
+      }}
       aria-pressed={isDark}
       aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
       title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}

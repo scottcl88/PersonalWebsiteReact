@@ -3,6 +3,7 @@ export interface CaseStudy {
   title: string;
   tag: string; // role + timeframe eyebrow
   pitch: string; // one-line pitch
+  headlineMetric?: string; // short, verifiable proof point shown on the compact card
   problem: string;
   solution: string;
   outcome: string;
@@ -13,6 +14,7 @@ export interface CaseStudy {
 export interface Cert {
   title: string;
   issuer: string;
+  group: 'Cloud' | 'Agile' | 'Security' | 'Leadership & process';
   href?: string;
 }
 
@@ -25,6 +27,7 @@ export interface OtherProject {
 export const caseStudies: CaseStudy[] = [
   {
     id: 'shark-tooth-tracker',
+    headlineMetric: 'Published on iOS and Android',
     title: 'Shark Tooth Tracker',
     tag: 'Mobile · Full-Stack · Published',
     pitch: 'A production mobile app for beachcombers and anglers to photograph, geo-tag, and catalog shark-tooth finds — live on iOS and Android.',
@@ -39,6 +42,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: 'license-plate-mania',
+    headlineMetric: '1,000+ monthly active users, ~30 at once',
     title: 'License Plate Mania',
     tag: 'Mobile · Published',
     pitch: 'A cross-platform mobile game for spotting license plates on road trips — live at platemania.net with 1,000+ monthly active users.',
@@ -50,6 +54,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: 'recipe-lewis',
+    headlineMetric: 'Live full-stack product with a framework rebuild',
     title: 'Recipe Lewis',
     tag: 'Full-Stack · Product · Live',
     pitch: 'A full-stack recipe platform with sharing and community features, live at recipelewis.com.',
@@ -64,6 +69,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: 'scottcl',
+    headlineMetric: 'Designed, built, deployed, and operated solo',
     title: 'scottcl.com / Niche Cloud',
     tag: 'Web · React · AWS',
     pitch: 'Personal portfolio and B2B web-development showcase — a React site I designed, built, and operate, deployed on AWS Amplify.',
@@ -78,6 +84,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: 'openclaw',
+    headlineMetric: 'Self-hosted, in daily use',
     title: 'OpenClaw',
     tag: 'AI Infrastructure · Self-Hosted',
     pitch: 'Self-hosted, local-first AI orchestration for multi-agent automation — infrastructure I run and build on daily.',
@@ -89,6 +96,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: 'tankarena',
+    headlineMetric: '1997 source code running on a modern engine',
     title: 'TankArena',
     tag: 'Legacy Modernization · Game',
     pitch: 'Modernized a split-screen game from its original 1997 source code — legacy modernization as a personal project, not just a day-job task.',
@@ -101,16 +109,16 @@ export const caseStudies: CaseStudy[] = [
 ];
 
 export const certs: Cert[] = [
-  { title: 'Microsoft Certified: Azure Fundamentals', issuer: 'Microsoft · 2024', href: 'https://learn.microsoft.com/api/credentials/share/en-us/ScottLewis-7553/F460AE7F7DEEE3E?sharingId=C35526628A17196' },
-  { title: 'Professional Scrum Master II', issuer: 'Scrum.org · 2022', href: 'https://www.credly.com/badges/f50b875f-d1b4-45c9-b1e2-d831e26cf6a8/public_url' },
-  { title: 'Professional Scrum Developer I', issuer: 'Scrum.org · 2022', href: 'https://www.credly.com/badges/cce45617-0798-45e0-b36c-0bf97ad29a7f/public_url' },
-  { title: 'Software Development Lifecycle', issuer: 'University of Montana (Coursera) · 2022', href: 'https://www.coursera.org/account/accomplishments/specialization/JXJBFXDFKVWM' },
-  { title: 'Cybersecurity for Everyone', issuer: 'University of Maryland (Coursera) · 2022', href: 'https://www.coursera.org/account/accomplishments/verify/6Q4JMSH3B5TR' },
-  { title: 'Cybersecurity IT Fundamentals Specialization', issuer: 'IBM (Coursera) · 2022', href: 'https://www.credly.com/badges/a355d374-aa24-4ee8-8313-8f9805520381/public_url' },
-  { title: 'OPSWAT Associate Certificates (8 total)', issuer: 'OPSWAT Academy · 2022' },
-  { title: 'Strategic Leadership and Management', issuer: 'University of Illinois (Coursera) · 2022', href: 'https://coursera.org/verify/specialization/EM3ETRZCCXYM' },
-  { title: 'Corporate Strategy', issuer: 'University of Illinois (Coursera) · 2022', href: 'https://www.coursera.org/account/accomplishments/certificate/X8VFNFEB7W67' },
-  { title: 'Google Project Management Certificate', issuer: 'Coursera · 2022', href: 'https://www.credly.com/badges/178cfced-8e09-4f47-8a75-2b0f35bc5bff/public_url' },
+  { title: 'Microsoft Certified: Azure Fundamentals', group: 'Cloud', issuer: 'Microsoft · 2024', href: 'https://learn.microsoft.com/api/credentials/share/en-us/ScottLewis-7553/F460AE7F7DEEE3E?sharingId=C35526628A17196' },
+  { title: 'Professional Scrum Master II', group: 'Agile', issuer: 'Scrum.org · 2022', href: 'https://www.credly.com/badges/f50b875f-d1b4-45c9-b1e2-d831e26cf6a8/public_url' },
+  { title: 'Professional Scrum Developer I', group: 'Agile', issuer: 'Scrum.org · 2022', href: 'https://www.credly.com/badges/cce45617-0798-45e0-b36c-0bf97ad29a7f/public_url' },
+  { title: 'Software Development Lifecycle', group: 'Leadership & process', issuer: 'University of Montana (Coursera) · 2022', href: 'https://www.coursera.org/account/accomplishments/specialization/JXJBFXDFKVWM' },
+  { title: 'Cybersecurity for Everyone', group: 'Security', issuer: 'University of Maryland (Coursera) · 2022', href: 'https://www.coursera.org/account/accomplishments/verify/6Q4JMSH3B5TR' },
+  { title: 'Cybersecurity IT Fundamentals Specialization', group: 'Security', issuer: 'IBM (Coursera) · 2022', href: 'https://www.credly.com/badges/a355d374-aa24-4ee8-8313-8f9805520381/public_url' },
+  { title: 'OPSWAT Associate Certificates (8 total)', group: 'Security', issuer: 'OPSWAT Academy · 2022' },
+  { title: 'Strategic Leadership and Management', group: 'Leadership & process', issuer: 'University of Illinois (Coursera) · 2022', href: 'https://coursera.org/verify/specialization/EM3ETRZCCXYM' },
+  { title: 'Corporate Strategy', group: 'Leadership & process', issuer: 'University of Illinois (Coursera) · 2022', href: 'https://www.coursera.org/account/accomplishments/certificate/X8VFNFEB7W67' },
+  { title: 'Google Project Management Certificate', group: 'Leadership & process', issuer: 'Coursera · 2022', href: 'https://www.credly.com/badges/178cfced-8e09-4f47-8a75-2b0f35bc5bff/public_url' },
 ];
 
 export const otherProjects: OtherProject[] = [
@@ -126,4 +134,21 @@ export const otherProjects: OtherProject[] = [
   { title: 'Wordle Hinter', oneLine: 'Wordle assistant utility.', tech: 'Python' },
   { title: 'Java Word Search', oneLine: 'Word-search puzzle solver.', tech: 'Java' },
   { title: 'Asteroid Collector', oneLine: '2D arcade game.', tech: 'Java' },
+];
+
+// Display order for the Work page: strongest proof first.
+const workOrder = ['license-plate-mania', 'shark-tooth-tracker', 'openclaw', 'recipe-lewis', 'scottcl', 'tankarena'];
+export const orderedCaseStudies: CaseStudy[] = workOrder
+  .map((id) => caseStudies.find((c) => c.id === id))
+  .filter((c): c is CaseStudy => Boolean(c));
+
+export const certGroups: Cert['group'][] = ['Cloud', 'Agile', 'Security', 'Leadership & process'];
+
+// Quick-scan skills, mirrored from the final resume.
+export const skillGroups: { name: string; skills: string[] }[] = [
+  { name: 'Languages & frameworks', skills: ['C#', '.NET 10', 'ASP.NET Core MVC', 'Entity Framework Core', 'SQL Server', 'REST APIs', 'Angular', 'TypeScript', 'JavaScript', 'HTML', 'CSS/SCSS'] },
+  { name: 'Cloud & DevOps', skills: ['Azure Functions', 'Azure Blob Storage', 'Azure Key Vault', 'Azure DevOps Pipelines', 'IIS', 'Git with GitFlow', 'Feature flags'] },
+  { name: 'Testing & quality', skills: ['Selenium WebDriver', 'Sauce Labs', 'NUnit', 'Reqnroll/BDD', 'Karma', 'Jasmine', 'SonarQube', 'Checkmarx', 'Postman'] },
+  { name: 'AI tools', skills: ['GitHub Copilot', 'Claude', 'AGENTS.md & Copilot instructions', 'MCP'] },
+  { name: 'Also', skills: ['React', 'Ionic', 'Capacitor', 'Firebase', 'Blazor', 'Vue', 'Node JS', 'NHibernate', 'ActiveMQ', 'API Management', 'Swagger', 'Splunk', 'Jenkins', 'Sugar CRM', 'Google Analytics', 'Agile Scrum with Kanban'] },
 ];

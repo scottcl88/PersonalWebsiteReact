@@ -8,6 +8,11 @@ const routes = {
     description: 'Learn more about Scott Lewis, a senior full stack developer with experience in software architecture, mentoring, and delivering modern digital products.',
     keywords: 'About Scott Lewis, senior full stack developer, software engineering leader, mentoring, team leadership',
   },
+  ai: {
+    title: 'AI Engineering',
+    description: 'How Scott Lewis uses and architects with AI: GitHub Copilot Business rollout at a regulated credit union, team guardrails, MCP and shared context, and a self-hosted multi-agent workflow with approval gates and independent review.',
+    keywords: 'Scott Lewis AI, AI-assisted development, GitHub Copilot Business, MCP, multi-agent orchestration, AI guardrails, AGENTS.md',
+  },
   portfolio: {
     title: 'Portfolio & Projects',
     description: 'Explore Scott Lewis’s portfolio of full stack projects, software engineering work, and product builds across web, cloud, and developer tooling.',

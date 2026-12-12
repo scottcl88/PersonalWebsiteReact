@@ -4,6 +4,7 @@ import ThemeToggle from './ThemeToggle';
 
 const NAV_ITEMS = [
   { path: '/portfolio', label: 'Work' },
+  { path: '/ai', label: 'AI' },
   { path: '/resume', label: 'Resume' },
   { path: '/about', label: 'About' },
   { path: '/contact', label: 'Contact' },
