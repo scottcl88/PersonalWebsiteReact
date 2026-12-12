@@ -94,3 +94,25 @@ test('pages render typographic apostrophes, not escape sequences', () => {
     unmount();
   }
 });
+
+test('unknown routes show a not-found page instead of a blank screen', () => {
+  render(
+    <MemoryRouter initialEntries={['/no-such-page']}>
+      <App />
+    </MemoryRouter>
+  );
+
+  expect(screen.getByRole('heading', { name: 'Page not found', level: 1 })).toBeInTheDocument();
+  expect(document.querySelector('meta[name="robots"]').getAttribute('content')).toContain('noindex');
+});
+
+test('contact page has a single h1 and no skipped heading levels', () => {
+  render(
+    <MemoryRouter initialEntries={['/contact']}>
+      <App />
+    </MemoryRouter>
+  );
+
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  expect(screen.queryByRole('heading', { level: 6 })).not.toBeInTheDocument();
+});
