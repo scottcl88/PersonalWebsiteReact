@@ -38,6 +38,7 @@ function Resume() {
         <h1>Scott Lewis</h1>
         <p className="muted resume-meta">
           <span>Senior Full-Stack Software Developer &amp; Team Lead</span>
+          <span>Durham, NC &middot; Remote</span>
           <a href="https://www.linkedin.com/in/sclewis1" target="_blank" rel="noreferrer">linkedin.com/in/sclewis1</a>
           <a href="https://www.scottcl.com">scottcl.com</a>
         </p>

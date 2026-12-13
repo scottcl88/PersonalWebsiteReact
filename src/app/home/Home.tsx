@@ -6,7 +6,7 @@ import type { CaseStudy } from '../data';
 import profilePic from '../../assets/img/ProfilePic2.png';
 
 function Home() {
-  const featured = ['license-plate-mania', 'shark-tooth-tracker']
+  const featured = ['license-plate-mania', 'openclaw']
     .map((id) => caseStudies.find((c) => c.id === id))
     .filter((c): c is CaseStudy => Boolean(c));
 
@@ -19,6 +19,7 @@ function Home() {
           </div>
           <span className="eyebrow">Senior Full-Stack Software Developer &amp; Team Lead</span>
           <h1>Scott Lewis</h1>
+          <p className="hero-location">Durham, NC &middot; Working remotely</p>
           <p className="lead">
             I have spent 10 years building .NET web applications, APIs, and customer-facing
             front ends, from SQL Server to the browser. I lead technical delivery, mentor
@@ -64,7 +65,8 @@ function Home() {
             lead at Stretto within two years, and at Achieva Credit Union I wrote the business
             case that brought GitHub Copilot Business, with team-level AI guardrails, to the
             organization. Outside of work I keep building: mobile apps with real users, a
-            family recipe site, a self-hosted AI setup, and a multiplayer game prototype.
+            family recipe site, a self-hosted AI assistant, and an open-source multiplayer game
+            written by AI.
           </p>
           <p>
             <Link className="btn btn-ghost" to="/about">More about me &rarr;</Link>

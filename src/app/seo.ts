@@ -159,6 +159,8 @@ export function usePageMetadata(pathname: string) {
       email: 'mailto:scottcl@outlook.com',
       address: {
         '@type': 'PostalAddress',
+        addressLocality: 'Durham',
+        addressRegion: 'NC',
         addressCountry: 'US',
       },
       knowsAbout: [
