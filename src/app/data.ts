@@ -132,8 +132,8 @@ export const skillGroups: { name: string; skills: string[] }[] = [
   { name: 'Languages & frameworks', skills: ['C#', '.NET 10', 'ASP.NET Core MVC', 'Entity Framework Core', 'SQL Server', 'REST APIs', 'Angular', 'TypeScript', 'JavaScript', 'HTML', 'CSS/SCSS'] },
   { name: 'Cloud & DevOps', skills: ['Azure Functions', 'Azure Blob Storage', 'Azure Key Vault', 'Azure DevOps Pipelines', 'IIS', 'Git with GitFlow', 'Feature flags'] },
   { name: 'Testing & quality', skills: ['Selenium WebDriver', 'Sauce Labs', 'NUnit', 'Reqnroll/BDD', 'Karma', 'Jasmine', 'SonarQube', 'Checkmarx', 'Postman'] },
-  { name: 'AI tools', skills: ['GitHub Copilot', 'Claude', 'AGENTS.md & Copilot instructions', 'MCP'] },
-  { name: 'Also', skills: ['React', 'Ionic', 'Capacitor', 'Firebase', 'Blazor', 'Vue', 'Node.js', 'NHibernate', 'ActiveMQ', 'API Management', 'Swagger', 'Splunk', 'Jenkins', 'Sugar CRM', 'Google Analytics', 'Agile Scrum with Kanban'] },
+  { name: 'AI tools', skills: ['GitHub Copilot', 'Claude', 'ChatGPT', 'AGENTS.md & Copilot instructions', 'MCP', 'OpenClaw'] },
+  { name: 'Also', skills: ['React', 'Ionic', 'Capacitor', 'Firebase', 'Godot', 'Blazor', 'Vue', 'Node.js', 'NHibernate', 'ActiveMQ', 'API Management', 'Swagger', 'Splunk', 'Jenkins', 'Sugar CRM', 'Google Analytics', 'Agile Scrum with Kanban'] },
 ];
 
 export interface WorkItem {

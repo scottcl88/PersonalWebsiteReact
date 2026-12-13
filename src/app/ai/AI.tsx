@@ -36,6 +36,7 @@ const workflow: { step: string; caption: string }[] = [
 const tools = [
   'GitHub Copilot',
   'Claude',
+  'ChatGPT',
   'OpenClaw',
   'Model Context Protocol (MCP)',
   'AGENTS.md and Copilot instruction files',
