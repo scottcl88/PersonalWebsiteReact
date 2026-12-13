@@ -140,3 +140,20 @@ test('home features License Plate Mania then OpenClaw and shows the current loca
   expect(titles).toEqual(['License Plate Mania', 'OpenClaw personal assistant']);
   expect(screen.getByText(/Durham, NC/)).toBeInTheDocument();
 });
+
+test('skills chips and AI tools include ChatGPT', () => {
+  const { unmount } = render(
+    <MemoryRouter initialEntries={['/portfolio']}>
+      <App />
+    </MemoryRouter>
+  );
+  expect(screen.getByText('ChatGPT')).toBeInTheDocument();
+  unmount();
+
+  render(
+    <MemoryRouter initialEntries={['/ai']}>
+      <App />
+    </MemoryRouter>
+  );
+  expect(screen.getByText('ChatGPT')).toBeInTheDocument();
+});
