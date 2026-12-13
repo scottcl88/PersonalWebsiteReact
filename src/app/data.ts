@@ -26,20 +26,6 @@ export interface OtherProject {
 
 export const caseStudies: CaseStudy[] = [
   {
-    id: 'shark-tooth-tracker',
-    headlineMetric: 'iOS and Android app',
-    title: 'Shark Tooth Tracker',
-    tag: 'Mobile · Personal project',
-    pitch: 'A mobile app for tracking the shark teeth you find on a beach, with photos, locations, and cloud sync.',
-    problem: 'Record each shark tooth find with a photo and where it was found.',
-    solution: 'An Angular, Ionic, and Capacitor app that takes pictures, records location, and saves to Google Firebase.',
-    outcome: 'Runs on iOS and Android.',
-    tech: ['Angular', 'Ionic', 'Capacitor', 'Firebase', 'TypeScript'],
-    links: [
-      { label: 'GitHub', href: 'https://github.com/scottcl88/shark-tooth-tracker-app' },
-    ],
-  },
-  {
     id: 'license-plate-mania',
     headlineMetric: '1,000+ monthly active users, ~30 at once',
     title: 'License Plate Mania',
@@ -52,6 +38,30 @@ export const caseStudies: CaseStudy[] = [
     links: [{ label: 'Live site', href: 'https://www.platemania.net' }],
   },
   {
+    id: 'openclaw',
+    headlineMetric: 'Self-hosted, in daily use',
+    title: 'OpenClaw personal assistant',
+    tag: 'AI · Self-hosted',
+    pitch: 'My self-hosted personal AI assistant: a multi-agent system with approval gates and independent review.',
+    problem: 'Apply what I learned about adopting AI at work to my own projects: specialist agents, approval gates, and independent review.',
+    solution: 'I run OpenClaw, a self-hosted multi-agent system, configured mostly with AI’s help from online research and the 2026 Enterprise AI Summit takeaways. Specialist agents handle coordination, writing, research, design, and review.',
+    outcome: 'In daily use for my own work, including the redesign of this website.',
+    tech: ['OpenClaw', 'Multi-agent orchestration', 'LLM providers', 'Approval workflows'],
+    links: [{ label: 'Details on request', href: '/contact' }],
+  },
+  {
+    id: 'tankarena',
+    headlineMetric: 'Open-source multiplayer game, code written by AI',
+    title: 'TankArena',
+    tag: 'Game · Open source · AI-built',
+    pitch: 'An open-source multiplayer tank arena game written by AI under my direction. Inspired by BZFlag, with no BZFlag code or assets reused.',
+    problem: 'A lightweight, skill-driven arena game built around jumping, radar, and ricochets, without military realism or grind. It takes inspiration from BZFlag but is its own game.',
+    solution: 'Built in Godot with C#: solo practice and bot-duel modes across three arenas, host and join online matches on a server-authoritative design, and a packaged Windows build. AI writes the code, documentation, and validation tooling; I direct the roadmap, set the originality rules it follows, and review the result through playtests.',
+    outcome: 'Open source under GPL-3.0 on GitHub. A playable prototype that I have playtested and accepted; there is no public game release yet.',
+    tech: ['Godot 4', 'C#', '.NET 10'],
+    links: [{ label: 'GitHub', href: 'https://github.com/scottcl88/TankArena' }],
+  },
+  {
     id: 'recipe-lewis',
     headlineMetric: 'Live family recipe site',
     title: 'Recipe Lewis',
@@ -62,18 +72,6 @@ export const caseStudies: CaseStudy[] = [
     outcome: 'Live at recipelewis.com. Merging to the main branch deploys it automatically.',
     tech: ['Angular', 'Ionic', 'Firebase', 'TypeScript'],
     links: [{ label: 'Live site', href: 'https://www.recipelewis.com' }],
-  },
-  {
-    id: 'openclaw',
-    headlineMetric: 'Self-hosted, in daily use',
-    title: 'OpenClaw',
-    tag: 'AI · Self-hosted',
-    pitch: 'A self-hosted multi-agent AI system I run for my own projects, with approval gates and independent review.',
-    problem: 'Apply what I learned about adopting AI at work to my own projects: specialist agents, approval gates, and independent review.',
-    solution: 'I run OpenClaw, a self-hosted multi-agent system, configured mostly with AI’s help from online research and the 2026 Enterprise AI Summit takeaways. Specialist agents handle coordination, writing, research, design, and review.',
-    outcome: 'In daily use for my own work, including the redesign of this website.',
-    tech: ['OpenClaw', 'Multi-agent orchestration', 'LLM providers', 'Approval workflows'],
-    links: [{ label: 'Details on request', href: '/contact' }],
   },
   {
     id: 'scottcl',
@@ -89,18 +87,6 @@ export const caseStudies: CaseStudy[] = [
       { label: 'Live site', href: 'https://www.scottcl.com' },
       { label: 'GitHub', href: 'https://github.com/scottcl88/PersonalWebsiteReact' },
     ],
-  },
-  {
-    id: 'tankarena',
-    headlineMetric: 'Playable multiplayer prototype',
-    title: 'TankArena',
-    tag: 'Game · Multiplayer · AI-assisted',
-    pitch: 'An original multiplayer tank arena game in Godot and C#, built with AI coding assistance under my direction.',
-    problem: 'A lightweight, skill-driven arena game built around jumping, radar, and ricochets, without military realism or grind.',
-    solution: 'Solo practice and bot-duel modes across three arenas, plus host and join online matches on a server-authoritative design, with a packaged Windows build. AI assistance helped with the code, documentation, and validation tooling; I direct the roadmap and review it through playtests.',
-    outcome: 'A private prototype that I have playtested and accepted at prototype quality. It is not publicly released.',
-    tech: ['Godot 4', 'C#', '.NET 10'],
-    links: [{ label: 'Details on request', href: '/contact' }],
   },
 ];
 
@@ -118,6 +104,7 @@ export const certs: Cert[] = [
 ];
 
 export const otherProjects: OtherProject[] = [
+  { title: 'Shark Tooth Tracker', oneLine: 'A mobile app for tracking the shark teeth you find on a beach, with photos, locations, and cloud sync.', tech: 'Angular, Ionic, Capacitor' },
   { title: 'Surf-N-Eat', oneLine: 'A free, published app that uses your history, preferences, and ratings to find the best place to eat, including for groups.', tech: 'Angular, Ionic' },
   { title: 'Benji World', oneLine: 'A personal Blazor app for my dog Benji’s health records, photos, and memories.', tech: '.NET 8, Blazor' },
   { title: 'MMM-DynamicWeather', oneLine: 'A configurable MagicMirror module that shows animations for the current weather and custom event effects.', tech: 'JavaScript' },
@@ -133,7 +120,7 @@ export const otherProjects: OtherProject[] = [
 ];
 
 // Display order for the Work page: strongest proof first.
-const workOrder = ['license-plate-mania', 'shark-tooth-tracker', 'openclaw', 'recipe-lewis', 'scottcl', 'tankarena'];
+const workOrder = ['license-plate-mania', 'openclaw', 'tankarena', 'recipe-lewis', 'scottcl'];
 export const orderedCaseStudies: CaseStudy[] = workOrder
   .map((id) => caseStudies.find((c) => c.id === id))
   .filter((c): c is CaseStudy => Boolean(c));

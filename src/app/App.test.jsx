@@ -116,3 +116,27 @@ test('contact page has a single h1 and no skipped heading levels', () => {
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   expect(screen.queryByRole('heading', { level: 6 })).not.toBeInTheDocument();
 });
+
+test('work page orders personal projects by priority and keeps Shark Tooth Tracker as a smaller project', () => {
+  render(
+    <MemoryRouter initialEntries={['/portfolio']}>
+      <App />
+    </MemoryRouter>
+  );
+
+  const titles = [...document.querySelectorAll('#projects .project-card h3')].map((h) => h.textContent);
+  expect(titles).toEqual(['License Plate Mania', 'OpenClaw personal assistant', 'TankArena', 'Recipe Lewis', 'scottcl.com']);
+  expect(screen.getByText('Shark Tooth Tracker')).toBeInTheDocument();
+});
+
+test('home features License Plate Mania then OpenClaw and shows the current location', () => {
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>
+  );
+
+  const titles = [...document.querySelectorAll('#portfolio-home .project-card h3')].map((h) => h.textContent);
+  expect(titles).toEqual(['License Plate Mania', 'OpenClaw personal assistant']);
+  expect(screen.getByText(/Durham, NC/)).toBeInTheDocument();
+});

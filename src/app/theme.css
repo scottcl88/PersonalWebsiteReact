@@ -953,3 +953,9 @@ a.cert-chip:hover {
   color: var(--text-muted);
 }
 .ai-openclaw .subhead:first-of-type { margin-top: var(--space-6); }
+
+.hero-location {
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}

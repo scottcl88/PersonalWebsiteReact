@@ -28,7 +28,8 @@ function Portfolio() {
 
   const getSkills = () => {
     axios
-      .get('https://scottclpersonalwebsite.blob.core.windows.net/publicfiles/Skills.csv', { headers: {} })
+      // Cache-bust: the file is tiny and edited by hand, so always fetch the current copy.
+      .get(`https://scottclpersonalwebsite.blob.core.windows.net/publicfiles/Skills.csv?v=${Date.now()}`, { headers: {} })
       .then((res) => {
         Papa.parse<string[]>(res.data, {
           complete: (result) => {

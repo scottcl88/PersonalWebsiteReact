@@ -3,6 +3,8 @@
 ## About
 Scott Lewis is a senior full-stack software developer and team lead with 10 years of experience building .NET web applications and APIs, primarily in the financial industry. He has led technical delivery, mentored developers, and brought AI-assisted development to a regulated credit union.
 
+Location: Durham, North Carolina, USA. Works remotely.
+
 ## Professional focus
 - Full-stack web development with .NET, SQL Server, Angular, and TypeScript
 - Azure integrations, CI/CD, and automated testing

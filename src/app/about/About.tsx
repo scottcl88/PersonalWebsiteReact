@@ -9,8 +9,9 @@ function About() {
         <h1>Scott Lewis</h1>
 
         <p className="lead">
-          I&rsquo;m a senior full-stack software developer with 10 years of experience building
-          .NET web applications and APIs, primarily in the financial industry. My sweet spot is
+          I&rsquo;m a senior full-stack software developer based in Durham, North Carolina, working
+          remotely, with 10 years of experience building .NET web applications and APIs,
+          primarily in the financial industry. My sweet spot is
           customer-facing product: I&rsquo;m as comfortable shipping front-end features in
           Angular and TypeScript as I am designing the SQL Server schema and ASP.NET Core APIs
           behind them, and wiring up the Azure services and pipelines in between.
@@ -29,7 +30,7 @@ function About() {
         <h2 className="section-heading">Beyond the day job</h2>
         <p>
           I keep building: mobile apps with real users, a family recipe site, a self-hosted AI
-          setup, and a multiplayer game prototype. I like taking things from idea to something
+          assistant, and an open-source multiplayer game written by AI. I like taking things from idea to something
           people use.
         </p>
 
