@@ -157,3 +157,26 @@ test('skills chips and AI tools include ChatGPT', () => {
   );
   expect(screen.getByText('ChatGPT')).toBeInTheDocument();
 });
+
+test('home features the AI page in the hero and in a featured section', () => {
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>
+  );
+
+  expect(screen.getByRole('link', { name: 'AI work' })).toHaveAttribute('href', '/ai');
+  expect(screen.getByRole('heading', { name: /AI-assisted engineering, with guardrails/i, level: 2 })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Read how I approach AI' })).toHaveAttribute('href', '/ai');
+});
+
+test('about page lists quick facts', () => {
+  render(
+    <MemoryRouter initialEntries={['/about']}>
+      <App />
+    </MemoryRouter>
+  );
+
+  expect(screen.getByRole('heading', { name: 'Quick facts', level: 2 })).toBeInTheDocument();
+  expect(screen.getByText('Durham, NC, working remotely')).toBeInTheDocument();
+});
