@@ -959,3 +959,23 @@ a.cert-chip:hover {
   color: var(--text-muted);
   font-size: 0.9375rem;
 }
+
+/* ===== Home AI feature + About quick facts ===== */
+.ai-feature {
+  background: var(--surface);
+  border-block: 1px solid var(--border);
+}
+.ai-feature .chip-list { margin-top: var(--space-4); }
+.ai-feature-cta { margin: var(--space-6) 0 0; }
+.facts {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr;
+  gap: var(--space-3) var(--space-6);
+  margin: 0 0 var(--space-8);
+}
+.facts dt { font-weight: 600; color: var(--text-muted); }
+.facts dd { margin: 0; }
+@media (max-width: 640px) {
+  .facts { grid-template-columns: 1fr; gap: var(--space-1); }
+  .facts dd { margin-bottom: var(--space-3); }
+}

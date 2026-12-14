@@ -27,13 +27,35 @@ function Home() {
           </p>
           <div className="hero-ctas">
             <a className="btn btn-primary" href="#portfolio-home">View my work</a>
-            <Link className="btn btn-outline" to="/resume">Resume</Link>
+            <Link className="btn btn-outline" to="/ai">AI work</Link>
+            <Link className="btn btn-ghost" to="/resume">Resume</Link>
             <span className="hero-links">
               <a href="https://github.com/scottcl88" target="_blank" rel="noreferrer">GitHub</a>
               <a href="https://www.linkedin.com/in/sclewis1" target="_blank" rel="noreferrer">LinkedIn</a>
               <Link to="/contact">Contact</Link>
             </span>
           </div>
+        </div>
+      </section>
+
+      <section className="section ai-feature" id="ai-feature">
+        <div className="container">
+          <span className="eyebrow">AI</span>
+          <h2 className="section-heading">AI-assisted engineering, with guardrails</h2>
+          <p className="lead">
+            I made the case for GitHub Copilot Business at Achieva Credit Union, helped it
+            through security due diligence, and set up the guardrails the team works under. I
+            also run my own multi-agent AI assistant with approval gates and independent review.
+          </p>
+          <ul className="chip-list">
+            <li className="chip">GitHub Copilot Business approval</li>
+            <li className="chip">Team guardrails (AGENTS.md)</li>
+            <li className="chip">MCP and shared context</li>
+            <li className="chip">Multi-agent orchestration</li>
+          </ul>
+          <p className="ai-feature-cta">
+            <Link className="btn btn-primary" to="/ai">Read how I approach AI</Link>
+          </p>
         </div>
       </section>
 
