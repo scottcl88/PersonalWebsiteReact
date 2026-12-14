@@ -4,7 +4,7 @@ import path from 'path';
 const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
 
 test('static HTML gives non-JavaScript crawlers real content', () => {
-  const noscript = html.match(/<noscript>([\s\S]*?)<\/noscript>/)[1];
+  const noscript = html.match(/<noscript>(\s*<main>[\s\S]*?<\/main>\s*)<\/noscript>/)[1];
   expect(noscript).not.toMatch(/enable JavaScript to run this app/i);
   expect(noscript).toContain('Scott Lewis');
   expect(noscript).toContain('Durham, NC');
@@ -35,4 +35,16 @@ test('machine-readable files do not publish an email address', () => {
   const seo = fs.readFileSync(path.resolve(process.cwd(), 'src/app/seo.ts'), 'utf8');
   expect(seo).not.toMatch(/email:/);
   expect(html).not.toMatch(/"email"/);
+});
+
+test('Google Tag Manager is installed after the CSP and the CSP allows it', () => {
+  expect(html).toContain("'GTM-5QMSKFR9'");
+  expect(html).toContain('https://www.googletagmanager.com/ns.html?id=GTM-5QMSKFR9');
+  const cspMeta = html.match(/Content-Security-Policy"\s+content="([^"]*)"/)[1];
+  const directive = (name) => cspMeta.split(';').map((d) => d.trim()).find((d) => d.startsWith(name + ' ')) || '';
+  expect(directive('script-src')).toContain('https://*.googletagmanager.com');
+  expect(directive('img-src')).toContain('https://*.google-analytics.com');
+  expect(directive('connect-src')).toContain('https://*.google-analytics.com');
+  expect(directive('connect-src')).toContain('https://us-central1-nichecloud-email-services.cloudfunctions.net');
+  expect(html.indexOf('Content-Security-Policy')).toBeLessThan(html.indexOf('googletagmanager.com/gtm.js'));
 });
