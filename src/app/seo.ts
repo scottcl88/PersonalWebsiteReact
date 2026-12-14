@@ -156,7 +156,6 @@ export function usePageMetadata(pathname: string) {
         'https://www.linkedin.com/in/sclewis1',
         'https://github.com/scottcl88',
       ],
-      email: 'mailto:scottcl@outlook.com',
       address: {
         '@type': 'PostalAddress',
         addressLocality: 'Durham',

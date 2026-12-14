@@ -28,3 +28,11 @@ test('static HTML includes valid Person/WebSite JSON-LD that the app can update 
   expect(data.author.address.addressLocality).toBe('Durham');
   expect((html.match(/application\/ld\+json/g) || []).length).toBe(1);
 });
+
+test('machine-readable files do not publish an email address', () => {
+  const llms = fs.readFileSync(path.resolve(process.cwd(), 'public/llms.txt'), 'utf8');
+  expect(llms).not.toMatch(/[A-Za-z0-9._-]+@[A-Za-z0-9.-]+/);
+  const seo = fs.readFileSync(path.resolve(process.cwd(), 'src/app/seo.ts'), 'utf8');
+  expect(seo).not.toMatch(/email:/);
+  expect(html).not.toMatch(/"email"/);
+});
