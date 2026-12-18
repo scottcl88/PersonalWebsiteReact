@@ -78,8 +78,8 @@ function Portfolio() {
         <span className="eyebrow">Work</span>
         <h1>Portfolio</h1>
         <p className="lead">
-          What I have led at work, and what I have built on my own. Open a personal project for
-          the problem, solution, and outcome.
+          Work I&rsquo;ve led and projects I&rsquo;ve built on my own. Open a personal project to see the
+          goal, what I built, and the outcome.
         </p>
       </div>
 
@@ -96,7 +96,7 @@ function Portfolio() {
 
       <section className="container work-section" id="professional">
         <h2 className="section-heading">Professional work</h2>
-        <p className="muted">Projects I have led or built at Achieva Credit Union. These are summaries; the code belongs to Achieva.</p>
+        <p className="muted">Projects I led or built at Achieva Credit Union. These are summaries; the code belongs to Achieva.</p>
         <div className="project-grid">
           {professionalWork.map((w) => (
             <article className="project-card" key={w.title}>

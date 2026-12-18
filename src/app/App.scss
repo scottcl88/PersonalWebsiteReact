@@ -10345,18 +10345,7 @@ form .row:first-child .floating-label-form-group {
 .bold {
   font-weight: bolder;
 }
-#about {
-  padding-bottom: 20rem;
-  @media (max-width: 1138px) {
-    padding-bottom: 22rem;
-  }
-  @media (max-width: 991px) {
-    padding-bottom: 30rem;
-  }
-  @media (max-width: 768px) {
-    padding-bottom: 35rem;
-  }
-}
+/* #about spacing is handled by .section in theme.css (legacy 20–35rem padding removed) */
 .btn-sm-3 {
   @media (max-width: 991px) {
     padding: 15px;

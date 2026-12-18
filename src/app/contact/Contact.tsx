@@ -1,6 +1,5 @@
 import axios from 'axios';
 import React from 'react';
-import { Toast } from 'react-bootstrap';
 
 // The address is assembled in the browser so it is not published as plain text in the
 // prerendered HTML or the JavaScript bundle, which keeps scrapers from harvesting it.
@@ -30,6 +29,11 @@ class Contact extends React.Component {
             [name]: value,
         });
     }
+    showToast = (key: 'showSuccessToast' | 'showErrorToast') => {
+        this.setState({ [key]: true });
+        window.setTimeout(() => this.setState({ [key]: false }), 4000);
+    };
+
     submitForm = (e: any) => {
         e.preventDefault();
         e.stopPropagation();
@@ -55,9 +59,9 @@ class Contact extends React.Component {
                 botToken: botToken,
             };
             axios.post(apiUrl, request, { headers: { 'Content-Type': 'application/json' } }).then(() => {
-                this.setState({ showSuccessToast: true });
+                this.showToast('showSuccessToast');
             }).catch(() => {
-                this.setState({ showErrorToast: true });
+                this.showToast('showErrorToast');
             }).finally(() => {
                 this.setState({ disableButton: false });
             });
@@ -111,12 +115,20 @@ class Contact extends React.Component {
                             <button type="submit" className="btn btn-primary form-submit-btn" disabled={this.state.disableButton}><i className="fas fa-paper-plane mr-2"></i>SEND MESSAGE</button>
                         </form>
                     </section>
-                    <Toast onClose={() => this.setState({ showErrorToast: false })} bg="danger" show={this.state.showErrorToast} delay={3000} autohide>
-                        <Toast.Body>An error occurred sending your message</Toast.Body>
-                    </Toast>
-                    <Toast onClose={() => this.setState({ showSuccessToast: false })} bg="success" show={this.state.showSuccessToast} delay={3000} autohide>
-                        <Toast.Body>Message sent!</Toast.Body>
-                    </Toast>
+                    {this.state.showErrorToast && (
+                        <div className="notice notice--error" role="alert">
+                            <span className="notice__icon" aria-hidden="true">!</span>
+                            <span>An error occurred sending your message</span>
+                            <button type="button" className="notice__close" onClick={() => this.setState({ showErrorToast: false })} aria-label="Dismiss notification">&times;</button>
+                        </div>
+                    )}
+                    {this.state.showSuccessToast && (
+                        <div className="notice notice--success" role="status">
+                            <span className="notice__icon" aria-hidden="true">&#10003;</span>
+                            <span>Message sent!</span>
+                            <button type="button" className="notice__close" onClick={() => this.setState({ showSuccessToast: false })} aria-label="Dismiss notification">&times;</button>
+                        </div>
+                    )}
 
                     {/* <div className="calendly-inline-widget" data-url="https://calendly.com/scottlewis" ></div>
                         <script type="text/javascript" src="https://assets.calendly.com/assets/external/widget.js" async></script> */}

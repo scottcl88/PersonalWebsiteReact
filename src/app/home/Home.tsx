@@ -19,22 +19,29 @@ function Home() {
           </div>
           <span className="eyebrow">Senior Full-Stack Software Developer &amp; Team Lead</span>
           <h1>Scott Lewis</h1>
-          <p className="hero-location">Durham, NC &middot; Working remotely</p>
+          <p className="hero-location">Durham, NC &middot; Remote</p>
           <p className="lead">
-            I have spent 10 years building .NET web applications, APIs, and customer-facing
-            front ends, from SQL Server to the browser. I lead technical delivery, mentor
-            developers, and have brought AI-assisted development to a regulated credit union.
+            Building .NET web applications, APIs, and customer-facing front ends, from SQL
+            Server to the browser. I lead technical delivery, mentor developers, and brought
+            AI-assisted development to a regulated credit union.
           </p>
           <div className="hero-ctas">
             <a className="btn btn-primary" href="#portfolio-home">View my work</a>
-            <Link className="btn btn-outline" to="/ai">AI work</Link>
-            <Link className="btn btn-ghost" to="/resume">Resume</Link>
-            <span className="hero-links">
-              <a href="https://github.com/scottcl88" target="_blank" rel="noreferrer">GitHub</a>
-              <a href="https://www.linkedin.com/in/sclewis1" target="_blank" rel="noreferrer">LinkedIn</a>
-              <Link to="/contact">Contact</Link>
-            </span>
+            <Link className="btn btn-outline" to="/ai">AI work &rarr;</Link>
+            <Link className="btn btn-ghost" to="/resume">Resume &rarr;</Link>
           </div>
+        </div>
+      </section>
+
+      <section className="section value-prop" id="value-why">
+        <div className="container">
+          <h2 className="section-heading">Why work with me</h2>
+          <ul className="value-grid">
+            <li><strong>Full stack</strong> — SQL Server to the browser, 10 years in financial services.</li>
+            <li><strong>Leadership</strong> — promoted to team lead, mentors developers, drove AI adoption.</li>
+            <li><strong>AI-augmented</strong> — rigorously reviewed, with approval gates and independent review.</li>
+            <li><strong>Always building</strong> — open source, mobile apps, and family projects on the side.</li>
+          </ul>
         </div>
       </section>
 
@@ -77,18 +84,16 @@ function Home() {
         <div className="container">
           <h2 className="section-heading">About</h2>
           <p className="lead">
-            I&rsquo;m Scott Lewis, a senior full-stack software developer. My sweet spot is
-            customer-facing product: I&rsquo;m as comfortable shipping front-end features in
-            Angular and TypeScript as I am designing the SQL Server schema and ASP.NET Core
-            APIs behind them, and wiring up the Azure services and pipelines in between.
+            I ship customer-facing products end to end — Angular and TypeScript on the front,
+            SQL Server schemas and ASP.NET Core APIs behind them, and the Azure services and
+            pipelines in between.
           </p>
           <p>
-            Leadership is a through-line in my career. I was promoted to development team
-            lead at Stretto within two years, and at Achieva Credit Union I wrote the business
-            case that brought GitHub Copilot Business, with team-level AI guardrails, to the
-            organization. Outside of work I keep building: mobile apps with real users, a
-            family recipe site, a self-hosted AI assistant, and an open-source multiplayer game
-            written by AI.
+            Leadership runs through my career: promoted to development team lead at Stretto
+            within two years, and I wrote the business case that brought GitHub Copilot
+            Business to Achieva Credit Union. Outside of work I keep shipping — mobile apps
+            with real users, a family recipe site, a self-hosted AI assistant, and an
+            open-source multiplayer game written by AI.
           </p>
           <p>
             <Link className="btn btn-ghost" to="/about">More about me &rarr;</Link>

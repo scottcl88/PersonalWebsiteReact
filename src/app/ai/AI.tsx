@@ -72,7 +72,7 @@ function AI() {
           <article className="proof-card">
             <span className="proof-tag">What I did</span>
             <h3>Research, a one-pager, and due diligence</h3>
-            <p>I researched it and wrote comprehensive documentation covering ROI, security controls, and data flow. I presented a one-pager, answered questions, and helped complete the due diligence. The CTO and CISO approved it.</p>
+            <p>I researched it and wrote documentation covering ROI, security controls, and data flow. I presented a one-pager, answered questions, and helped complete the due diligence. The CTO and CISO approved it.</p>
           </article>
           <article className="proof-card">
             <span className="proof-tag">The guardrails</span>
