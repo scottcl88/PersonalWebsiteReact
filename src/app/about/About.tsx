@@ -9,29 +9,28 @@ function About() {
         <h1>Scott Lewis</h1>
 
         <p className="lead">
-          I&rsquo;m a senior full-stack software developer based in Durham, North Carolina, working
-          remotely, with 10 years of experience building .NET web applications and APIs,
-          primarily in the financial industry. My sweet spot is
-          customer-facing product: I&rsquo;m as comfortable shipping front-end features in
-          Angular and TypeScript as I am designing the SQL Server schema and ASP.NET Core APIs
-          behind them, and wiring up the Azure services and pipelines in between.
+          I&rsquo;m a senior full-stack software developer in Durham, North Carolina, working
+          remotely, with 10 years building .NET web applications and APIs, primarily in the
+          financial industry. I ship customer-facing products end to end — Angular and
+          TypeScript on the front, SQL Server schemas and ASP.NET Core APIs behind them, and
+          the Azure services and pipelines in between.
         </p>
 
         <h2 className="section-heading">Leadership</h2>
         <p>
-          Leadership is a through-line in my career. At Stretto I was promoted to development
-          team lead within two years, performed Scrum Master responsibilities, and interviewed
-          and mentored new team members. At Achieva Credit Union I mentor junior developers
-          through code reviews, pair programming, demos, and presentations, and I wrote the
-          business case that won CTO and CISO approval for GitHub Copilot Business, with
-          team-level AI guardrails.
+          Leadership runs through my career. At Stretto I was promoted to development team
+          lead within two years, performed Scrum Master duties, and interviewed and mentored
+          new team members. At Achieva Credit Union I mentor junior developers through code
+          reviews, pair programming, demos, and presentations, and I wrote the business case
+          that won CTO and CISO approval for GitHub Copilot Business, with team-level AI
+          guardrails.
         </p>
 
         <h2 className="section-heading">Beyond the day job</h2>
         <p>
-          I keep building: mobile apps with real users, a family recipe site, a self-hosted AI
-          assistant, and an open-source multiplayer game written by AI. I like taking things from idea to something
-          people use.
+          I keep shipping on the side — mobile apps with real users, a family recipe site, a
+          self-hosted AI assistant, and an open-source multiplayer game. I like taking an idea
+          from zero to something people actually use.
         </p>
 
         <h2 className="section-heading">Quick facts</h2>

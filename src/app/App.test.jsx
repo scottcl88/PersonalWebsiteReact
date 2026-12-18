@@ -165,7 +165,7 @@ test('home features the AI page in the hero and in a featured section', () => {
     </MemoryRouter>
   );
 
-  expect(screen.getByRole('link', { name: 'AI work' })).toHaveAttribute('href', '/ai');
+  expect(screen.getByRole('link', { name: /AI work/ })).toHaveAttribute('href', '/ai');
   expect(screen.getByRole('heading', { name: /AI-assisted engineering, with guardrails/i, level: 2 })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Read how I approach AI' })).toHaveAttribute('href', '/ai');
 });

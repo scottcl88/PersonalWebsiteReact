@@ -105,7 +105,7 @@ function Resume() {
               <li>Led the implementation and adoption of feature flags with GitFlow, plus scheduling middleware so features and content launch on a set date without a deployment.</li>
               <li>Engineered a C# .NET API to automate internal department workflows via SMS, resulting in significant time and cost savings, and built a broadcast relay Marketing used to coordinate event volunteers.</li>
               <li>Took over Sugar CRM and Azure integration work after a teammate&rsquo;s departure while maintaining Keystone core-banking batch scripts.</li>
-              <li>Configured IIS and Azure DevOps pipelines and releases for seamless deployment to on-premises servers.</li>
+              <li>Configured IIS and Azure DevOps pipelines and releases to deploy to on-premises servers.</li>
               <li>Worked closely with stakeholders to refine requirements and acceptance criteria and promoted Scrum with Kanban across the organization.</li>
             </ul>
           </div>
