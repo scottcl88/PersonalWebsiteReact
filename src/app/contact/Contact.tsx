@@ -1,6 +1,18 @@
 import axios from 'axios';
 import React from 'react';
 
+// The address is assembled in the browser so it is not published as plain text in the
+// prerendered HTML or the JavaScript bundle, which keeps scrapers from harvesting it.
+function EmailLink() {
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => setReady(true), []);
+  if (!ready) {
+    return <span>Shown when JavaScript is enabled. You can also use the form below.</span>;
+  }
+  const address = ['scottcl', 'outlook.com'].join('@');
+  return <a href={'mailto:' + address}>{address}</a>;
+}
+
 class Contact extends React.Component {
 
     state: any = { showErrorToast: false, showSuccessToast: false, disableButton: false, email: "", name: "", subject: "", message: "" };
@@ -80,7 +92,7 @@ class Contact extends React.Component {
                         <div className="contact-cards-wrapper">
                             <div className="contact-card">
                                 <h2 className="contact-card-title">Email</h2>
-                                <p className="contact-card-content"><a href="mailto:scottcl@outlook.com">scottcl@outlook.com</a></p>
+                                <p className="contact-card-content"><EmailLink /></p>
                             </div>
                         </div>
                         <form onSubmit={this.submitForm} className="contact-form">

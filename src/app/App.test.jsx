@@ -180,3 +180,19 @@ test('about page lists quick facts', () => {
   expect(screen.getByRole('heading', { name: 'Quick facts', level: 2 })).toBeInTheDocument();
   expect(screen.getByText('Durham, NC, working remotely')).toBeInTheDocument();
 });
+
+test('in-app navigation is reported to the data layer, but the first page view is not duplicated', () => {
+  window.dataLayer = [];
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>
+  );
+  expect(window.dataLayer.filter((e) => e.event === 'spa_page_view')).toHaveLength(0);
+
+  fireEvent.click(screen.getByRole('link', { name: 'AI' }));
+  const events = window.dataLayer.filter((e) => e.event === 'spa_page_view');
+  expect(events).toHaveLength(1);
+  expect(events[0].page_path).toBe('/ai');
+  expect(events[0].page_title).toMatch(/AI-Assisted Engineering/);
+});

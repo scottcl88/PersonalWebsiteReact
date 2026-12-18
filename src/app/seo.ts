@@ -1,21 +1,200 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Location } from 'react-router-dom';
 
-const SITE_URL = 'https://www.scottcl.com';
-const DEFAULT_TITLE = 'Scott Lewis | Senior Full-Stack Software Developer';
-const DEFAULT_DESCRIPTION = 'Scott Lewis is a senior full-stack software developer and team lead with 10 years building .NET web applications, APIs, and Azure integrations, and bringing AI-assisted development to a regulated credit union.';
+export const SITE_URL = 'https://www.scottcl.com';
+export const DEFAULT_TITLE = 'Scott Lewis | Senior Full-Stack Software Developer';
+const TITLE_SUFFIX = ' | Scott Lewis';
+const HOME_DESCRIPTION = 'Scott Lewis is a senior full-stack software developer and team lead with 10 years of .NET, Angular, and Azure work, and AI-assisted development experience.';
 
-type PageMetadata = {
+export type PageMetadata = {
   title?: string;
   description?: string;
   keywords?: string;
   image?: string;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   noindex?: boolean;
 };
 
+const PREVIEW = { imageWidth: 1200, imageHeight: 630 };
+
+export const INDEXED_ROUTES = ['/portfolio', '/ai', '/resume', '/about', '/contact'];
+
+export function getPageMetadata(pathname: string): PageMetadata {
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+  switch (normalizedPath) {
+    case '/portfolio':
+      return {
+        title: 'Portfolio: Projects, Skills & Certifications',
+        description: 'Scott Lewis’s projects: Achieva Credit Union web platform work, License Plate Mania (1,000+ monthly users), OpenClaw, TankArena, skills, and certifications.',
+        keywords: 'Scott Lewis portfolio, .NET projects, Angular projects, AI projects, software developer portfolio, certifications',
+        image: '/og/portfolio.png',
+        imageAlt: 'Scott Lewis portfolio: projects, skills, and certifications',
+        ...PREVIEW,
+      };
+    case '/resume':
+      return {
+        title: 'Resume: Senior Full-Stack Developer & Team Lead',
+        description: 'Resume of Scott Lewis: 10 years building .NET web applications and APIs, Azure integrations, CI/CD, and AI-assisted development. Former development team lead.',
+        keywords: 'Scott Lewis resume, senior full-stack developer resume, .NET developer resume, Azure, team lead',
+        image: '/og/resume.png',
+        imageAlt: 'Scott Lewis resume: senior full-stack software developer and team lead',
+        ...PREVIEW,
+      };
+    case '/about':
+      return {
+        title: 'About: Full-Stack Developer & Team Lead',
+        description: 'About Scott Lewis, a senior full-stack developer and team lead in Durham, NC (remote): background, leadership experience, AI work, and quick facts.',
+        keywords: 'About Scott Lewis, senior full-stack developer, team lead, Durham NC, remote software developer',
+        image: '/og/about.png',
+        imageAlt: 'About Scott Lewis, senior full-stack software developer and team lead',
+        ...PREVIEW,
+      };
+    case '/ai':
+      return {
+        title: 'AI-Assisted Engineering with Guardrails',
+        description: 'How Scott Lewis got GitHub Copilot Business approved at a regulated credit union, set team AI guardrails, and runs a multi-agent AI workflow with review gates.',
+        keywords: 'AI-assisted development, GitHub Copilot Business, MCP, AGENTS.md, AI guardrails, multi-agent orchestration, Scott Lewis',
+        image: '/og/ai.png',
+        imageAlt: 'Scott Lewis: AI-assisted engineering with guardrails',
+        ...PREVIEW,
+      };
+    case '/contact':
+      return {
+        title: 'Contact',
+        description: 'Contact Scott Lewis about senior full-stack, .NET, Azure, or AI-assisted development roles and technical leadership opportunities.',
+        keywords: 'Contact Scott Lewis, hire full-stack developer, .NET developer, technical leadership',
+        image: '/og/contact.png',
+        imageAlt: 'Contact Scott Lewis, senior full-stack software developer',
+        ...PREVIEW,
+      };
+    case '/home':
+    case '/':
+      return {
+        title: DEFAULT_TITLE,
+        description: HOME_DESCRIPTION,
+        keywords: 'Scott Lewis, senior full-stack software developer, Angular developer, .NET developer, Azure, AI-assisted development, portfolio',
+        image: '/og/home.png',
+        imageAlt: 'Scott Lewis, senior full-stack software developer and team lead',
+        ...PREVIEW,
+      };
+    default:
+      return {
+        title: 'Page not found',
+        description: 'This page does not exist on scottcl.com.',
+        keywords: '',
+        image: '/og/home.png',
+        imageAlt: 'Scott Lewis, senior full-stack software developer and team lead',
+        ...PREVIEW,
+        noindex: true,
+      };
+  }
+}
+
+export function getFullTitle(meta: PageMetadata): string {
+  return !meta.title || meta.title === DEFAULT_TITLE ? DEFAULT_TITLE : meta.title + TITLE_SUFFIX;
+}
+
+export function getCanonicalUrl(pathname: string): string {
+  const normalizedPath = pathname.replace(/\/+$/, '');
+  return new URL(normalizedPath === '/home' ? '' : normalizedPath, SITE_URL).toString();
+}
+
+export function getImageUrl(meta: PageMetadata): string {
+  return new URL(meta.image || '/og-image.png', SITE_URL).toString();
+}
+
+export function getRobots(meta: PageMetadata): string {
+  return meta.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1';
+}
+
+export function buildPageSchema(pathname: string): Record<string, unknown> {
+  const meta = getPageMetadata(pathname);
+  const description = meta.description || HOME_DESCRIPTION;
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+  const canonicalUrl = getCanonicalUrl(pathname);
+  const image = getImageUrl(meta);
+
+  const personSchema = {
+    '@type': 'Person',
+    name: 'Scott Lewis',
+    jobTitle: 'Senior Full-Stack Software Developer',
+    description,
+    url: SITE_URL,
+    sameAs: [
+      'https://www.linkedin.com/in/sclewis1',
+      'https://github.com/scottcl88',
+    ],
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Durham',
+      addressRegion: 'NC',
+      addressCountry: 'US',
+    },
+    knowsAbout: [
+      '.NET',
+      'Angular',
+      'Full-Stack Development',
+      'Azure',
+      'AI-Assisted Development',
+      'Software Engineering',
+      'Product Engineering',
+    ],
+  };
+
+  if (normalizedPath === '/contact') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'ContactPage',
+      name: 'Contact Scott Lewis',
+      url: canonicalUrl,
+      description,
+      about: personSchema,
+      mainEntity: personSchema,
+      image,
+    };
+  }
+  if (normalizedPath === '/resume') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'ProfilePage',
+      name: 'Scott Lewis Resume',
+      url: canonicalUrl,
+      description,
+      about: personSchema,
+      mainEntity: personSchema,
+      image,
+    };
+  }
+  if (normalizedPath === '/' || normalizedPath === '/home') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Scott Lewis',
+      url: SITE_URL,
+      description,
+      inLanguage: 'en-US',
+      author: personSchema,
+      image,
+    };
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: getFullTitle(meta),
+    url: canonicalUrl,
+    description,
+    inLanguage: 'en-US',
+    isPartOf: { '@type': 'WebSite', name: 'Scott Lewis', url: SITE_URL },
+    author: personSchema,
+    image,
+  };
+}
+
 function setMetaTag(attributes: Record<string, string>): void {
   const { name, property, content } = attributes;
-  const selector = name ? `meta[name="${name}"]` : `meta[property="${property}"]`;
+  const selector = name ? 'meta[name="' + name + '"]' : 'meta[property="' + property + '"]';
   let element = document.head.querySelector(selector) as HTMLMetaElement | null;
 
   if (!element) {
@@ -45,93 +224,42 @@ function setJsonLd(schema: Record<string, unknown>) {
   script.textContent = JSON.stringify(schema);
 }
 
-export function getPageMetadata(pathname: string): PageMetadata {
-  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
-  switch (normalizedPath) {
-    case '/portfolio':
-      return {
-        title: 'Portfolio & Projects',
-        description: 'Explore Scott Lewis’s portfolio of full-stack projects, software engineering work, and product builds across web, cloud, and developer tooling.',
-        keywords: 'Scott Lewis portfolio, software projects, React portfolio, .NET projects, cloud applications, developer portfolio',
-        image: '/android-chrome-512x512.png',
-      };
-    case '/resume':
-      return {
-        title: 'Resume',
-        description: 'View Scott Lewis’s resume for full-stack development, architecture, leadership, and Azure integration experience.',
-        keywords: 'Scott Lewis resume, full-stack developer resume, software engineering experience, .NET developer CV, Azure experience',
-        image: '/android-chrome-512x512.png',
-      };
-    case '/about':
-      return {
-        title: 'About',
-        description: 'Learn more about Scott Lewis, a senior full-stack software developer with experience in software architecture, mentoring, and delivering modern digital products.',
-        keywords: 'About Scott Lewis, senior full-stack software developer, software engineering leader, mentoring, team leadership',
-        image: '/android-chrome-512x512.png',
-      };
-    case '/ai':
-      return {
-        title: 'AI Engineering',
-        description: 'How Scott Lewis uses and architects with AI: GitHub Copilot Business rollout at a regulated credit union, team guardrails, MCP and shared context, and a self-hosted multi-agent workflow with approval gates and independent review.',
-        keywords: 'Scott Lewis AI, AI-assisted development, GitHub Copilot Business, MCP, multi-agent orchestration, AI guardrails, AGENTS.md',
-        image: '/android-chrome-512x512.png',
-      };
-    case '/contact':
-      return {
-        title: 'Contact',
-        description: 'Contact Scott Lewis to discuss software engineering, product development, and technical leadership opportunities.',
-        keywords: 'Contact Scott Lewis, software engineering opportunities, full-stack developer hire, contact developer',
-        image: '/android-chrome-512x512.png',
-      };
-    case '/home':
-    case '/':
-      return {
-        title: DEFAULT_TITLE,
-        description: DEFAULT_DESCRIPTION,
-        keywords: 'Scott Lewis, senior full-stack software developer, Angular developer, .NET developer, Azure, portfolio, software engineering',
-        image: '/android-chrome-512x512.png',
-      };
-    default:
-      return {
-        title: 'Page not found',
-        description: 'This page does not exist on scottcl.com.',
-        keywords: '',
-        image: '/android-chrome-512x512.png',
-        noindex: true,
-      };
-  }
-}
+type DataLayerWindow = Window & { dataLayer?: Record<string, unknown>[] };
 
 export function usePageMetadata(pathname: string) {
+  const isFirstRun = useRef(true);
+
   useEffect(() => {
     const meta = getPageMetadata(pathname);
-    const fullTitle = !meta.title || meta.title === DEFAULT_TITLE
-      ? DEFAULT_TITLE
-      : `${meta.title} | Scott Lewis`;
-    const description = meta.description || DEFAULT_DESCRIPTION;
-    const normalizedPath = pathname.replace(/\/+$/, '');
-    const canonicalUrl = new URL(normalizedPath, SITE_URL).toString();
-    const imageUrl = new URL(meta.image || '/og-image.png', SITE_URL).toString();
+    const fullTitle = getFullTitle(meta);
+    const description = meta.description || HOME_DESCRIPTION;
+    const canonicalUrl = getCanonicalUrl(pathname);
+    const imageUrl = getImageUrl(meta);
 
     document.title = fullTitle;
     document.documentElement.lang = 'en';
 
     setMetaTag({ name: 'description', content: description });
     setMetaTag({ name: 'keywords', content: meta.keywords || '' });
-    setMetaTag({ name: 'robots', content: meta.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1' });
+    setMetaTag({ name: 'robots', content: getRobots(meta) });
     setMetaTag({ name: 'author', content: 'Scott Lewis' });
-    setMetaTag({ name: 'canonical', content: canonicalUrl });
     setMetaTag({ property: 'og:type', content: 'website' });
     setMetaTag({ property: 'og:title', content: fullTitle });
     setMetaTag({ property: 'og:description', content: description });
     setMetaTag({ property: 'og:url', content: canonicalUrl });
     setMetaTag({ property: 'og:image', content: imageUrl });
+    setMetaTag({ property: 'og:image:alt', content: meta.imageAlt || fullTitle });
+    if (meta.imageWidth && meta.imageHeight) {
+      setMetaTag({ property: 'og:image:width', content: String(meta.imageWidth) });
+      setMetaTag({ property: 'og:image:height', content: String(meta.imageHeight) });
+    }
     setMetaTag({ property: 'og:site_name', content: 'Scott Lewis' });
     setMetaTag({ property: 'og:locale', content: 'en_US' });
     setMetaTag({ name: 'twitter:card', content: 'summary_large_image' });
     setMetaTag({ name: 'twitter:title', content: fullTitle });
     setMetaTag({ name: 'twitter:description', content: description });
     setMetaTag({ name: 'twitter:image', content: imageUrl });
+    setMetaTag({ name: 'twitter:image:alt', content: meta.imageAlt || fullTitle });
     setMetaTag({ name: 'theme-color', content: '#1a89bc' });
     setMetaTag({ name: 'application-name', content: 'Scott Lewis Portfolio' });
 
@@ -145,68 +273,22 @@ export function usePageMetadata(pathname: string) {
       document.head.appendChild(link);
     }
 
-    const personSchema = {
-      '@context': 'https://schema.org',
-      '@type': 'Person',
-      name: 'Scott Lewis',
-      jobTitle: 'Senior Full-Stack Software Developer',
-      description,
-      url: SITE_URL,
-      sameAs: [
-        'https://www.linkedin.com/in/sclewis1',
-        'https://github.com/scottcl88',
-      ],
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: 'Durham',
-        addressRegion: 'NC',
-        addressCountry: 'US',
-      },
-      knowsAbout: [
-        '.NET',
-        'Angular',
-        'Full-Stack Development',
-        'Azure',
-        'AI-Assisted Development',
-        'Software Engineering',
-        'Product Engineering',
-      ],
-    };
+    setJsonLd(buildPageSchema(pathname));
 
-    const pageSchema = normalizedPath === '/contact'
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'ContactPage',
-          name: 'Contact Scott Lewis',
-          url: `${SITE_URL}/contact`,
-          description,
-          about: personSchema,
-          mainEntity: personSchema,
-          image: `${SITE_URL}/og-image.png`,
-        }
-      : normalizedPath === '/resume'
-        ? {
-            '@context': 'https://schema.org',
-            '@type': 'ProfilePage',
-            name: 'Scott Lewis Resume',
-            url: `${SITE_URL}/resume`,
-            description,
-            about: personSchema,
-            mainEntity: personSchema,
-            image: `${SITE_URL}/og-image.png`,
-          }
-        : {
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: 'Scott Lewis',
-            url: SITE_URL,
-            description,
-            inLanguage: 'en-US',
-            author: personSchema,
-            image: `${SITE_URL}/og-image.png`,
-          };
-
-    setJsonLd(pageSchema);
+    // Analytics: tell Google Tag Manager about in-app navigation. The first page view is
+    // already counted by the container itself, so only later route changes are pushed.
+    if (isFirstRun.current) {
+      isFirstRun.current = false;
+    } else {
+      const w = window as DataLayerWindow;
+      w.dataLayer = w.dataLayer || [];
+      w.dataLayer.push({
+        event: 'spa_page_view',
+        page_path: pathname.replace(/\/+$/, '') || '/',
+        page_title: fullTitle,
+        page_location: canonicalUrl,
+      });
+    }
   }, [pathname]);
 }
 
