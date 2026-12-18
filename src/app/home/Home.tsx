@@ -37,10 +37,10 @@ function Home() {
         <div className="container">
           <h2 className="section-heading">Why work with me</h2>
           <ul className="value-grid">
-            <li>Full stack — SQL Server to the browser, 10 years in financial services.</li>
-            <li>Leadership — promoted to team lead, mentors developers, drove AI adoption.</li>
-            <li>AI-augmented — rigorously reviewed, with approval gates and independent review.</li>
-            <li>Always building — open source, mobile apps, and family projects on the side.</li>
+            <li><strong>Full stack</strong> — SQL Server to the browser, 10 years in financial services.</li>
+            <li><strong>Leadership</strong> — promoted to team lead, mentors developers, drove AI adoption.</li>
+            <li><strong>AI-augmented</strong> — rigorously reviewed, with approval gates and independent review.</li>
+            <li><strong>Always building</strong> — open source, mobile apps, and family projects on the side.</li>
           </ul>
         </div>
       </section>
