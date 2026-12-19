@@ -19,7 +19,7 @@ export type PageMetadata = {
 
 const PREVIEW = { imageWidth: 1200, imageHeight: 630 };
 
-export const INDEXED_ROUTES = ['/portfolio', '/ai', '/resume', '/about', '/contact'];
+export const INDEXED_ROUTES = ['/portfolio', '/ai', '/resume', '/about', '/contact', '/schedule'];
 
 export function getPageMetadata(pathname: string): PageMetadata {
   const normalizedPath = pathname.replace(/\/+$/, '') || '/';
@@ -67,6 +67,15 @@ export function getPageMetadata(pathname: string): PageMetadata {
         keywords: 'Contact Scott Lewis, hire full-stack developer, .NET developer, technical leadership',
         image: '/og/contact.png',
         imageAlt: 'Contact Scott Lewis, senior full-stack software developer',
+        ...PREVIEW,
+      };
+    case '/schedule':
+      return {
+        title: 'Schedule with Me - Custom Calendar',
+        description: 'View Scott Lewis\' custom schedule and calendar availability. Book time directly through an integrated booking system.',
+        keywords: 'Scott Lewis schedule, book appointment, calendar, availability, schedule with me',
+        image: '/og/schedule.png',
+        imageAlt: 'Scott Lewis schedule: custom calendar and availability',
         ...PREVIEW,
       };
     case '/home':
