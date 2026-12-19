@@ -24,7 +24,7 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#1a89bc",
+  "theme_color": "#0f766e",
   "background_color": "#ffffff",
   "categories": ["developer", "productivity", "business"],
   "screenshots": []

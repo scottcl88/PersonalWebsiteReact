@@ -81,16 +81,6 @@ const workflow: { step: string; caption: string }[] = [
   { step: 'Verify', caption: 'Tests, build, and a live check confirm it worked.' },
 ];
 
-const tools = [
-  'GitHub Copilot',
-  'Claude',
-  'ChatGPT',
-  'OpenClaw',
-  'Model Context Protocol (MCP)',
-  'AGENTS.md and Copilot instruction files',
-  'Azure DevOps',
-];
-
 function AI() {
   return (
     <div className="ai page">
@@ -257,11 +247,11 @@ function AI() {
 
       <section className="container section" id="ai-tools">
         <h2 className="section-heading">Tools</h2>
-        <ul className="chip-list">
-          {tools.map((t) => (
-            <li className="chip" key={t}>{t}</li>
-          ))}
-        </ul>
+        <p>
+          GitHub Copilot and Claude for daily coding, ChatGPT for breadth, OpenClaw for
+          multi-agent orchestration, and the Model Context Protocol (MCP) with AGENTS.md and
+          Copilot instruction files to keep shared context in Azure DevOps.
+        </p>
       </section>
 
       <section className="container section ai-cta">

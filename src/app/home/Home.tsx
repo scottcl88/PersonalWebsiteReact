@@ -27,8 +27,8 @@ function Home() {
           </p>
           <div className="hero-ctas">
             <a className="btn btn-primary" href="#portfolio-home">View my work</a>
-            <Link className="btn btn-outline" to="/ai">AI work &rarr;</Link>
-            <Link className="btn btn-ghost" to="/resume">Resume &rarr;</Link>
+            <Link className="btn btn-outline" to="/ai">AI work</Link>
+            <Link className="btn btn-ghost" to="/resume">Resume</Link>
           </div>
         </div>
       </section>
