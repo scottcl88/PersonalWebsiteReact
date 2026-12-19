@@ -10,6 +10,7 @@ import Portfolio from './portfolio/Portfolio';
 import Resume from './resume/Resume';
 import Contact from './contact/Contact';
 import AI from './ai/AI';
+import SchedulePage from './schedule/SchedulePage';
 import NotFound from './NotFound';
 import { usePageMetadata } from './seo';
 
@@ -39,14 +40,12 @@ function App() {
     <div className="App">
       <RouteScrollHandler />
 
-      <a className="fab-schedule" href="https://tidycal.com/scottcl" target="_blank" rel="noreferrer">
-        Schedule time with me
-      </a>
       <Header />
       <main role="main">
         <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/home" element={<Home />} />
+            <Route path="/schedule" element={<SchedulePage />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/resume" element={<Resume />} />
             <Route path="/contact" element={<Contact />} />
