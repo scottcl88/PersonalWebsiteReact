@@ -13,11 +13,12 @@
   --border: #e3e7ec;
   --text: #1a2430;
   --text-muted: #4d5a68;
-  --accent: #0e6fce;
-  --accent-hover: #0a5cae;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
   --on-accent: #ffffff;
 
   --font: Inter, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
   --radius-card: 12px;
   --radius-btn: 8px;
   --container: 72rem;
@@ -40,9 +41,9 @@
   --border: #2a3441;
   --text: #e8edf3;
   --text-muted: #9aa8b6;
-  --accent: #5ea8ff;
-  --accent-hover: #7fb8ff;
-  --on-accent: #0b1220;
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --on-accent: #042f2e;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.35);
   --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.45), 0 16px 32px rgb(0 0 0 / 0.5);
 }
@@ -55,9 +56,9 @@
     --border: #2a3441;
     --text: #e8edf3;
     --text-muted: #9aa8b6;
-    --accent: #5ea8ff;
-    --accent-hover: #7fb8ff;
-    --on-accent: #0b1220;
+    --accent: #2dd4bf;
+    --accent-hover: #5eead4;
+    --on-accent: #042f2e;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.35);
     --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.45), 0 16px 32px rgb(0 0 0 / 0.5);
   }
@@ -98,6 +99,7 @@ a:hover {
 
 h1, h2, h3, h4, h5, h6 {
   color: var(--text);
+  font-family: var(--font-display);
   font-weight: 650;
   line-height: 1.2;
   margin: 0 0 var(--space-4);

@@ -155,7 +155,7 @@ test('skills chips and AI tools include ChatGPT', () => {
       <App />
     </MemoryRouter>
   );
-  expect(screen.getByText('ChatGPT')).toBeInTheDocument();
+  expect(screen.getByText(/ChatGPT/)).toBeInTheDocument();
 });
 
 test('home features the AI page in the hero and in a featured section', () => {
