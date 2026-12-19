@@ -56,9 +56,9 @@ test('shows the AI page from the new navigation link', () => {
 
   fireEvent.click(screen.getByRole('link', { name: 'AI' }));
 
-  expect(screen.getByRole('heading', { name: /Getting AI approved/i, level: 1 })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /AI at scale/i, level: 1 })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'AI' })).toHaveClass('active');
-  expect(screen.getByRole('heading', { name: 'Getting Copilot approved', level: 2 })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'AI at scale at Achieva Credit Union', level: 2 })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'What I learned', level: 2 })).toBeInTheDocument();
 });
 
@@ -194,5 +194,5 @@ test('in-app navigation is reported to the data layer, but the first page view i
   const events = window.dataLayer.filter((e) => e.event === 'spa_page_view');
   expect(events).toHaveLength(1);
   expect(events[0].page_path).toBe('/ai');
-  expect(events[0].page_title).toMatch(/AI-Assisted Engineering/);
+  expect(events[0].page_title).toMatch(/AI at Scale/);
 });

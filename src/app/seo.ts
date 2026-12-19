@@ -53,11 +53,11 @@ export function getPageMetadata(pathname: string): PageMetadata {
       };
     case '/ai':
       return {
-        title: 'AI-Assisted Engineering with Guardrails',
-        description: 'How Scott Lewis got GitHub Copilot Business approved at a regulated credit union, set team AI guardrails, and runs a multi-agent AI workflow with review gates.',
-        keywords: 'AI-assisted development, GitHub Copilot Business, MCP, AGENTS.md, AI guardrails, multi-agent orchestration, Scott Lewis',
+        title: 'AI at Scale with Engineering Judgment',
+        description: 'Scott Lewis pairs ten years of .NET and Azure engineering with AI used at scale \u2014 challenging its output, his own assumptions, and the code he ships.',
+        keywords: 'AI-assisted development, AI code review, GitHub Copilot Business, MCP, AGENTS.md, AI guardrails, multi-agent orchestration, Scott Lewis',
         image: '/og/ai.png',
-        imageAlt: 'Scott Lewis: AI-assisted engineering with guardrails',
+        imageAlt: 'Scott Lewis: AI at scale with engineering judgment',
         ...PREVIEW,
       };
     case '/contact':
