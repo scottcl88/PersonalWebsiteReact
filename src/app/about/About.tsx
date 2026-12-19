@@ -40,7 +40,7 @@ function About() {
           <dt>Location</dt>
           <dd>Durham, NC, working remotely</dd>
           <dt>Experience</dt>
-          <dd>10 years of professional experience building .NET web applications and APIs, primarily in the financial industry</dd>
+          <dd>10 years of professional experience, primarily in financial services software</dd>
           <dt>Core stack</dt>
           <dd>C#, .NET 10, ASP.NET Core MVC, Entity Framework Core, SQL Server, Angular, TypeScript, Azure</dd>
           <dt>AI</dt>

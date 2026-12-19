@@ -57,8 +57,8 @@ function Resume() {
         <section className="resume-section">
           <h2>Summary</h2>
           <p>
-            Senior software developer with 10 years building .NET web applications and APIs, primarily
-            in the financial industry. Owns customer-facing platforms end to end, from SQL Server and
+            Senior software developer with a decade building .NET web applications and APIs for the
+            financial industry. Owns customer-facing platforms end to end, from SQL Server and
             APIs to front-end delivery, automated testing, CI/CD, and Azure integrations. Brought
             AI-assisted development to a regulated credit union, from the business case through security
             approval and team guardrails. Former development team lead who mentors developers and helps
