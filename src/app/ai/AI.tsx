@@ -158,15 +158,15 @@ function AI() {
 
       <section className="container section" id="ai-how-i-use">
         <h2 className="section-heading">How I use AI</h2>
-        <div className="proof-grid">
-          {modes.map((m) => (
-            <article className="proof-card" key={m.title}>
-              <span className="proof-tag">{m.tag}</span>
-              <h3>{m.title}</h3>
-              <p>{m.body}</p>
-            </article>
+        <ol className="flow flow--3">
+          {modes.map((m, i) => (
+            <li key={m.title}>
+              <span className="flow-num" aria-hidden="true">{i + 1}</span>
+              <strong>{m.tag}</strong>
+              <span className="flow-caption">{m.title}. {m.body}</span>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       <section className="container section" id="ai-code-reviewer">
