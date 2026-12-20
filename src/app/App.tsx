@@ -40,9 +40,11 @@ function App() {
     <div className="App">
       <RouteScrollHandler />
 
-      <Link className="fab-schedule" to="/schedule">
-        Schedule time with me
-      </Link>
+      {location.pathname !== '/schedule' && (
+        <Link className="fab-schedule" to="/schedule">
+          Schedule time with me
+        </Link>
+      )}
       <Header />
       <main role="main">
         <Routes>

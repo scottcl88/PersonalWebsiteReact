@@ -1,0 +1,143 @@
+// @vitest-environment node
+import { describe, expect, test, vi } from 'vitest';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { createHandler } = require('./handler.js');
+
+const NOW = Date.parse('2027-01-10T12:00:00Z');
+const TYPES = [
+  { id: 1, title: '30 Minute Meeting', duration_minutes: 30, url_slug: '30-minute-meeting', private: false, disabled_at: null, price: 0 },
+  { id: 2, title: 'Secret', duration_minutes: 30, url_slug: 'secret', private: true, disabled_at: null, price: 0 },
+  { id: 3, title: 'Paid', duration_minutes: 30, url_slug: 'paid', private: false, disabled_at: null, price: 50 },
+];
+
+function json(status, body) {
+  return { status, ok: status >= 200 && status < 300, json: async () => body };
+}
+
+function setup(routes = {}, env = {}) {
+  const calls = [];
+  const fetch = vi.fn(async (url, init = {}) => {
+    calls.push({ url, init });
+    const path = url.replace('https://tidycal.com/api', '');
+    for (const [prefix, fn] of Object.entries(routes)) {
+      if (path.startsWith(prefix)) return fn(path, init);
+    }
+    if (path.startsWith('/booking-types?page=')) return json(200, { data: TYPES, next_page_url: null });
+    if (/\/questions$/.test(path)) return json(200, { data: [] });
+    return json(404, {});
+  });
+  const handler = createHandler({ env: { TIDYCAL_TOKEN: 'tok', ...env }, fetch, now: () => NOW });
+  return { handler, fetch, calls };
+}
+
+async function call(handler, { method = 'GET', path, query = {}, body, origin = 'https://www.scottcl.com' }) {
+  const headers = {};
+  let status = 0;
+  let payload;
+  const res = {
+    set: (k, v) => { headers[k] = v; },
+    status(s) { status = s; return this; },
+    json(p) { payload = p; },
+    send(p) { payload = p; },
+  };
+  await handler({ method, path, query, body, headers: { origin } }, res);
+  return { status, payload, headers };
+}
+
+describe('schedule-api', () => {
+  test('lists only public, enabled, free booking types and never leaks the token', async () => {
+    const { handler, calls } = setup();
+    const r = await call(handler, { path: '/booking-types' });
+    expect(r.status).toBe(200);
+    expect(r.payload.data.map((t) => t.id)).toEqual([1]);
+    expect(r.headers['Access-Control-Allow-Origin']).toBe('https://www.scottcl.com');
+    expect(calls[0].init.headers.Authorization).toBe('Bearer tok');
+    expect(JSON.stringify(r.payload)).not.toContain('tok');
+  });
+
+  test('rejects other origins', async () => {
+    const { handler } = setup();
+    const r = await call(handler, { path: '/booking-types', origin: 'https://evil.example' });
+    expect(r.status).toBe(403);
+  });
+
+  test('hides private booking types', async () => {
+    const { handler } = setup();
+    const r = await call(handler, { path: '/booking-types/2/timeslots', query: { starts_at: '2027-01-11T00:00:00Z', ends_at: '2027-01-20T00:00:00Z' } });
+    expect(r.status).toBe(404);
+  });
+
+  test('clamps timeslot ranges to the future', async () => {
+    const { handler, calls } = setup({
+      '/booking-types/1/timeslots': () => json(200, { data: [{ starts_at: '2027-01-11T15:00:00Z', ends_at: '2027-01-11T15:30:00Z', available_bookings: 1 }] }),
+    });
+    const r = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: '2026-12-31T00:00:00Z', ends_at: '2027-02-02T00:00:00Z' } });
+    expect(r.status).toBe(200);
+    expect(r.payload.data).toHaveLength(1);
+    const slotCall = calls.find((c) => c.url.includes('/timeslots'));
+    expect(slotCall.url).toContain(encodeURIComponent('2027-01-10T12:00:00.000Z'));
+  });
+
+  test('rejects ranges over 45 days', async () => {
+    const { handler } = setup();
+    const r = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: '2027-01-11T00:00:00Z', ends_at: '2027-04-11T00:00:00Z' } });
+    expect(r.status).toBe(400);
+  });
+
+  test('creates a booking with only the allowed fields', async () => {
+    let sent;
+    const { handler } = setup({
+      '/booking-types/1/questions': () => json(200, { data: [{ id: 9, question: 'Topic?', question_type: 'text', required: true, question_answers: [], sort_order: 1 }] }),
+      '/booking-types/1/bookings': (p, init) => {
+        sent = JSON.parse(init.body);
+        return json(201, { data: { id: 5, starts_at: '2027-01-11T15:00:00Z', ends_at: '2027-01-11T15:30:00Z', timezone: 'America/New_York', meeting_url: 'https://meet.example/x', contact: { email: 'a@b.co' } } });
+      },
+    });
+    const r = await call(handler, {
+      method: 'POST',
+      path: '/booking-types/1/bookings',
+      body: {
+        starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'America/New_York',
+        booking_questions: [{ booking_type_question_id: 9, answer: 'Hi' }],
+        allow_outside_hours: true, allow_conflict: true,
+      },
+    });
+    expect(r.status).toBe(201);
+    expect(sent).toEqual({
+      starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'America/New_York',
+      booking_questions: [{ booking_type_question_id: 9, answer: 'Hi' }],
+    });
+    expect(r.payload.data.meeting_url).toBe('https://meet.example/x');
+    expect(r.payload.data.contact).toBeUndefined();
+  });
+
+  test('validates fields and required questions before calling TidyCal', async () => {
+    const { handler, calls } = setup({
+      '/booking-types/1/questions': () => json(200, { data: [{ id: 9, question: 'Topic?', question_type: 'text', required: true, question_answers: [], sort_order: 1 }] }),
+    });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2020-01-01T00:00:00Z', name: '', email: 'nope', timezone: 'Mars/Base' } });
+    expect(r.status).toBe(422);
+    expect(Object.keys(r.payload.errors).sort()).toEqual(['email', 'name', 'question_9', 'starts_at', 'timezone']);
+    expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
+  });
+
+  test('maps a taken slot to 409', async () => {
+    const { handler } = setup({ '/booking-types/1/bookings': () => json(409, {}) });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
+    expect(r.status).toBe(409);
+  });
+
+  test('requires a passing reCAPTCHA token when a secret is set', async () => {
+    const { handler } = setup({}, { RECAPTCHA_SECRET: 's' });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
+    expect(r.status).toBe(403);
+  });
+
+  test('reports when the token is missing', async () => {
+    const handler = createHandler({ env: {}, fetch: vi.fn(), now: () => NOW });
+    const r = await call(handler, { path: '/booking-types' });
+    expect(r.status).toBe(503);
+  });
+});
