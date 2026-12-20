@@ -8,6 +8,7 @@ const routes = [
   { path: '/resume', title: /Resume/ },
   { path: '/contact', title: /Contact/ },
   { path: '/ai', title: /AI at Scale/ },
+  { path: '/schedule', title: /Schedule with Me/ },
 ];
 
 test.describe('scottcl.com smoke', () => {

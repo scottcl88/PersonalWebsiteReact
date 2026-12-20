@@ -1,104 +1,98 @@
-import { useState } from 'react'
-import Header from '../shared/Header'
-import Footer from '../shared/Footer'
+import { useEffect, useRef, useState } from 'react'
+
+const TIDYCAL_EMBED_SRC = 'https://asset-tidycal.b-cdn.net/js/embed.js'
+const TIDYCAL_PATH = 'scottcl'
+const TIDYCAL_FALLBACK_URL = 'https://tidycal.com/scottcl'
+
+type EmbedState = 'loading' | 'ready' | 'error'
 
 export default function SchedulePage() {
-  const [iframeLoaded, setIframeLoaded] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [state, setState] = useState<EmbedState>('loading')
+
+  useEffect(() => {
+    let cancelled = false
+
+    const initEmbed = () => {
+      const el = containerRef.current
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const TidyCal = (window as any).TidyCal
+      if (el && typeof TidyCal?.init === 'function') {
+        TidyCal.init(el)
+        if (!cancelled) setState('ready')
+      } else if (!cancelled) {
+        setState('error')
+      }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if ((window as any).TidyCal) {
+      initEmbed()
+      return
+    }
+
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${TIDYCAL_EMBED_SRC}"]`
+    )
+    if (existing) {
+      existing.addEventListener('load', initEmbed)
+      existing.addEventListener('error', () => !cancelled && setState('error'))
+      return
+    }
+
+    const script = document.createElement('script')
+    script.src = TIDYCAL_EMBED_SRC
+    script.async = true
+    script.onload = initEmbed
+    script.onerror = () => !cancelled && setState('error')
+    document.body.appendChild(script)
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return (
-    <>
-      <Header />
-      
-      <main style={{ maxWidth: 960, margin: '0 auto', padding: '40px 20px' }}>
-        <style>
-          {`
-            .schedule-container {
-              background: #f8fafc;
-              border-radius: 16px;
-              padding: 32px;
-              box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-              transition: all 0.3s ease;
-            }
-            .schedule-container:hover {
-              box-shadow: 0 8px 30px rgba(22, 163, 74, 0.2);
-            }
-            .schedule-header {
-              text-align: center;
-              margin-bottom: 32px;
-            }
-            .schedule-title {
-              color: #16a34a;
-              font-size: 32px;
-              font-weight: 700;
-              margin: 0 0 8px 0;
-            }
-            .schedule-subtitle {
-              color: #6b7280;
-              font-size: 16px;
-              margin: 0;
-            }
-            iframe {
-              border: none;
-              border-radius: 12px;
-              width: 100%;
-              height: 700px;
-            }
-            .contact-section {
-              text-align: center;
-              margin-top: 32px;
-              padding: 24px;
-              background: white;
-              border-radius: 12px;
-            }
-            .contact-email {
-              color: #16a34a;
-              font-size: 18px;
-            }
-          `}
-        </style>
-        
-        <div className="schedule-container">
-          <div className="schedule-header">
-            <h1 className="schedule-title">Schedule with Me</h1>
-            <p className="schedule-subtitle">View my availability and book a time to work together</p>
-          </div>
-          
-          {!iframeLoaded && (
-            <div style={{ textAlign: 'center', padding: '40px' }}>
-              <p style={{ color: '#6b7280' }}>Loading calendar...</p>
+    <div className="schedule page">
+      <div className="container">
+        <span className="eyebrow">Schedule</span>
+        <h1 className="section-heading">Schedule time with me</h1>
+        <p className="lead">
+          Pick a meeting length and choose a time that fits your day. Your
+          booking is confirmed instantly on my calendar.
+        </p>
+
+        <div className="schedule-card">
+          {state === 'loading' && (
+            <p className="muted schedule-loading" role="status">
+              Loading calendar&hellip;
+            </p>
+          )}
+
+          <div
+            ref={containerRef}
+            className="tidycal-embed"
+            data-path={TIDYCAL_PATH}
+            aria-busy={state === 'loading'}
+          />
+
+          {state === 'error' && (
+            <div className="schedule-fallback">
+              <p className="muted">
+                The booking calendar couldn&rsquo;t load inline.
+              </p>
+              <a
+                className="btn btn-primary"
+                href={TIDYCAL_FALLBACK_URL}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open my scheduling page
+              </a>
             </div>
           )}
-          
-          <div id="tidycal-container"></div>
-          
-          <script>
-            {`(function() {
-              var container = document.getElementById('tidycal-container');
-              
-              if (typeof tidycalEmbed === 'undefined') {
-                // Fall back to TidyCal public link if embed not available
-                container.innerHTML = '<iframe src="https://cal.com/scottcl88" width="100%" height="700" style="border:none;border-radius:12px;"></iframe>';
-              } else {
-                tidycalEmbed({
-                  uid: 'scottcl88',
-                  containerId: 'tidycal-container'
-                });
-              }
-            })()`}
-          </script>
-
-          <div className="contact-section">
-            <p style={{ color: '#6b7280', margin: 0 }}>
-              Prefer email? Reach out directly at:&nbsp;
-            </p>
-            <a href="mailto:info@scottcl.com" className="contact-email">
-              info@scottcl.com
-            </a>
-          </div>
         </div>
-      </main>
-      
-      <Footer />
-    </>
+      </div>
+    </div>
   )
 }
