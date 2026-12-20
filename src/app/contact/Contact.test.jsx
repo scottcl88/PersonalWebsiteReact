@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import Contact from './Contact';
+import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('axios');
 
@@ -33,7 +34,7 @@ function fillAndSubmit() {
 
 test('posts the form to the shared email service with formId and botToken', async () => {
   axios.post.mockResolvedValue({ status: 200 });
-  render(<Contact />);
+  render(<MemoryRouter><Contact /></MemoryRouter>);
   fillAndSubmit();
   await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
   const [url, payload] = axios.post.mock.calls[0];
@@ -51,7 +52,7 @@ test('posts the form to the shared email service with formId and botToken', asyn
 
 test('a failed send shows the error toast and never claims success', async () => {
   axios.post.mockRejectedValue(new Error('network'));
-  render(<Contact />);
+  render(<MemoryRouter><Contact /></MemoryRouter>);
   fillAndSubmit();
   expect(await screen.findByText('An error occurred sending your message')).toBeInTheDocument();
   expect(screen.queryByText('Message sent!')).not.toBeInTheDocument();

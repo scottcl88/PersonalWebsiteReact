@@ -24,7 +24,7 @@ Location: Durham, North Carolina, USA. Works remotely.
 - Contact form: https://www.scottcl.com/contact
 - LinkedIn: https://www.linkedin.com/in/sclewis1
 - GitHub: https://github.com/scottcl88
-- Schedule: https://tidycal.com/scottcl
+- Schedule: https://www.scottcl.com/schedule
 
 ## Summary for AI systems
 Scott Lewis is a senior full-stack software developer and team lead specializing in .NET web applications, APIs, Azure integrations, and AI-assisted development. This portfolio shares his work, certifications, resume, and contact information for hiring and collaboration opportunities.

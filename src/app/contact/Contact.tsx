@@ -1,5 +1,6 @@
 import axios from 'axios';
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 // The address is assembled in the browser so it is not published as plain text in the
 // prerendered HTML or the JavaScript bundle, which keeps scrapers from harvesting it.
@@ -87,7 +88,7 @@ class Contact extends React.Component {
                     <section className="contact-section">
                         <h1 className="section-title">Contact</h1>
                         <p className="mb-4">If you'd like to reach me, please send an email or use the form below. I will try to get back to you as soon as possible.
-                            <br></br><a href="https://tidycal.com/scottcl" id="tidycal-link" target='_blank' rel="noreferrer">You may also schedule time with me.</a>
+                            <br></br><Link to="/schedule" id="schedule-link">You may also schedule time with me.</Link>
                         </p>
                         <div className="contact-cards-wrapper">
                             <div className="contact-card">
