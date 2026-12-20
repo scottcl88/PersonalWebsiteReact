@@ -1,0 +1,23 @@
+name: Smoke tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily at 05:15 UTC (00:15 ET) — after the nightly quiet period.
+    - cron: '15 5 * * *'
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run smoke tests against production
+        run: npm run test:smoke
+        env:
+          BASE_URL: https://scottcl.com
