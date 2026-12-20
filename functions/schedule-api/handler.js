@@ -19,8 +19,11 @@ const DEFAULT_ORIGINS = ['https://www.scottcl.com', 'https://scottcl.com'];
 const MAX_RANGE_DAYS = 45;
 const TYPES_TTL_MS = 5 * 60 * 1000;
 const SLOTS_TTL_MS = 60 * 1000;
-const HOUR_MS = 3600000;
+const DAY_MS = 86400000;
+const DEFAULT_HORIZON_DAYS = 180;
 const MAX_CACHE_ENTRIES = 200;
+// Upstream timeslot lookups allowed per minute per instance (TidyCal allows 60/min per account).
+const SLOT_LOOKUPS_PER_MINUTE = 30;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function createHandler(options = {}) {
@@ -33,16 +36,21 @@ function createHandler(options = {}) {
     .map((o) => o.trim())
     .filter(Boolean);
   const recaptchaSecret = env.RECAPTCHA_SECRET;
+  // Bookings fail closed without a reCAPTCHA secret unless this is explicitly set (local dev only).
+  const recaptchaDisabled = env.RECAPTCHA_DISABLED === 'true';
   const recaptchaMinScore = Number(env.RECAPTCHA_MIN_SCORE || 0.5);
 
+  // key -> { promise, expires }. The pending promise is stored right away so concurrent
+  // misses share one upstream call; invalidation removes the entry, so a load that was
+  // already in flight can't put stale data back.
   const cache = new Map();
+  let slotLookups = [];
 
-  async function cached(key, ttl, load) {
+  function cached(key, ttl, load) {
+    const t = now();
     const hit = cache.get(key);
-    if (hit && hit.expires > now()) return hit.value;
-    const value = await load();
+    if (hit && hit.expires > t) return hit.promise;
     if (cache.size >= MAX_CACHE_ENTRIES) {
-      const t = now();
       for (const [k, v] of cache) if (v.expires <= t) cache.delete(k);
       // Still full: drop the oldest entries (Map keeps insertion order).
       for (const k of cache.keys()) {
@@ -50,8 +58,25 @@ function createHandler(options = {}) {
         cache.delete(k);
       }
     }
-    cache.set(key, { value, expires: now() + ttl });
-    return value;
+    const entry = { promise: null, expires: t + ttl };
+    entry.promise = Promise.resolve().then(load);
+    entry.promise.catch(() => {
+      if (cache.get(key) === entry) cache.delete(key);
+    });
+    cache.set(key, entry);
+    return entry.promise;
+  }
+
+  function invalidateSlots(typeId) {
+    for (const key of Array.from(cache.keys())) if (key.startsWith('slots:' + typeId + ':')) cache.delete(key);
+  }
+
+  function takeSlotLookup() {
+    const t = now();
+    slotLookups = slotLookups.filter((x) => x > t - 60000);
+    if (slotLookups.length >= SLOT_LOOKUPS_PER_MINUTE) return false;
+    slotLookups.push(t);
+    return true;
   }
 
   async function tidycal(path, init = {}) {
@@ -117,24 +142,40 @@ function createHandler(options = {}) {
     });
   }
 
-  async function getTimeslots(id, query) {
+  async function getTimeslots(type, query) {
+    const id = type.id;
     const start = parseDate(query.starts_at);
     const end = parseDate(query.ends_at);
     if (!start || !end || end <= start) {
       return [400, { message: 'starts_at and ends_at must be valid times, with ends_at after starts_at.' }];
     }
-    const from = new Date(Math.max(start.getTime(), now()));
-    if (end <= from) return [200, { data: [] }];
-    if (end - from > MAX_RANGE_DAYS * 86400000) {
+    if (end - start > MAX_RANGE_DAYS * DAY_MS) {
       return [400, { message: 'The range can be at most ' + MAX_RANGE_DAYS + ' days.' }];
     }
-    // Widen the range to whole UTC hours so visitors share cache keys and
-    // arbitrary ranges can't mint unlimited distinct upstream requests.
-    const fromIso = new Date(Math.floor(from.getTime() / HOUR_MS) * HOUR_MS).toISOString();
-    const toIso = new Date(Math.ceil(end.getTime() / HOUR_MS) * HOUR_MS).toISOString();
-    const slots = await cached('slots:' + id + ':' + fromIso + ':' + toIso, SLOTS_TTL_MS, async () => {
+    // Only look as far ahead as the booking type can be booked.
+    const horizonDays = Number(type.latest_availability_days) > 0
+      ? Number(type.latest_availability_days) + 1
+      : DEFAULT_HORIZON_DAYS;
+    const t = now();
+    const from = new Date(Math.max(start.getTime(), t));
+    const until = new Date(Math.min(end.getTime(), t + horizonDays * DAY_MS));
+    if (until <= from) return [200, { data: [] }];
+    // Widen the range to whole UTC days so visitors share cache keys and
+    // arbitrary ranges can't mint many distinct upstream requests.
+    const fromIso = new Date(Math.floor(from.getTime() / DAY_MS) * DAY_MS).toISOString();
+    const toIso = new Date(Math.ceil(until.getTime() / DAY_MS) * DAY_MS).toISOString();
+    const key = 'slots:' + id + ':' + fromIso + ':' + toIso;
+    const hit = cache.get(key);
+    if (!(hit && hit.expires > t) && !takeSlotLookup()) {
+      const err = new Error('Timeslot lookup budget exceeded');
+      err.status = 429;
+      throw err;
+    }
+    // Never ask TidyCal about the past; the cache key stays day-aligned.
+    const upstreamFrom = new Date(Math.max(Date.parse(fromIso), Math.floor(t / 60000) * 60000)).toISOString();
+    const slots = await cached(key, SLOTS_TTL_MS, async () => {
       const r = await tidycal(
-        '/booking-types/' + id + '/timeslots?starts_at=' + encodeURIComponent(fromIso) + '&ends_at=' + encodeURIComponent(toIso)
+        '/booking-types/' + id + '/timeslots?starts_at=' + encodeURIComponent(upstreamFrom) + '&ends_at=' + encodeURIComponent(toIso)
       );
       if (!r.ok) throw upstreamError(r);
       return ((r.body && r.body.data) || []).map((s) => ({
@@ -144,9 +185,8 @@ function createHandler(options = {}) {
       }));
     });
     // The upstream range was widened, so trim back to what was asked for.
-    const t = now();
-    const lo = Math.max(from.getTime(), t);
-    const hi = end.getTime();
+    const lo = from.getTime();
+    const hi = until.getTime();
     return [200, {
       data: slots.filter((s) => {
         const st = Date.parse(s.starts_at);
@@ -156,7 +196,7 @@ function createHandler(options = {}) {
   }
 
   async function verifyRecaptcha(tokenValue, ip) {
-    if (!recaptchaSecret) return true;
+    if (!recaptchaSecret) return recaptchaDisabled;
     if (!tokenValue || typeof tokenValue !== 'string') return false;
     const params = new URLSearchParams({ secret: recaptchaSecret, response: tokenValue });
     if (ip) params.set('remoteip', ip);
@@ -217,6 +257,7 @@ function createHandler(options = {}) {
     });
 
     if (r.status === 409) {
+      invalidateSlots(type.id);
       return [409, { message: 'That time was just taken. Please pick another time.' }];
     }
     if (r.status === 422) {
@@ -228,7 +269,7 @@ function createHandler(options = {}) {
     if (!r.ok) throw upstreamError(r);
 
     // Times changed: drop cached slots so the next visitor sees fresh ones.
-    for (const key of cache.keys()) if (key.startsWith('slots:' + type.id + ':')) cache.delete(key);
+    invalidateSlots(type.id);
 
     const booking = (r.body && r.body.data) || {};
     return [201, {
@@ -255,7 +296,7 @@ function createHandler(options = {}) {
     if (!type) return [404, { message: 'That meeting type is not available.' }];
 
     if (parts.length === 2 && method === 'GET') return [200, { data: type }];
-    if (parts.length === 3 && parts[2] === 'timeslots' && method === 'GET') return getTimeslots(type.id, query);
+    if (parts.length === 3 && parts[2] === 'timeslots' && method === 'GET') return getTimeslots(type, query);
     if (parts.length === 3 && parts[2] === 'questions' && method === 'GET') {
       return [200, { data: await loadQuestions(type.id) }];
     }
@@ -291,7 +332,12 @@ function createHandler(options = {}) {
       const path = (req.path || new URL(req.url, 'http://local').pathname || '/');
       const ip = (req.headers && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.ip;
       const [status, payload] = await route(req.method, path, req.query || {}, req.body, ip);
-      if (req.method === 'GET' && status === 200) res.set('Cache-Control', 'public, max-age=30');
+      if (req.method === 'GET' && status === 200) {
+        // Open times change as people book, so never let the browser reuse them.
+        res.set('Cache-Control', /\/timeslots$/.test(path) ? 'no-store' : 'public, max-age=30');
+      } else {
+        res.set('Cache-Control', 'no-store');
+      }
       res.status(status).json(payload);
     } catch (err) {
       const status = err && err.status === 429 ? 429 : 502;

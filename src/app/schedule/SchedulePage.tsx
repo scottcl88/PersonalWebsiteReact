@@ -91,11 +91,14 @@ export default function SchedulePage() {
   const [notice, setNotice] = useState('')
 
   const [questions, setQuestions] = useState<BookingQuestion[]>([])
+  const [questionsState, setQuestionsState] = useState<Load>('loading')
+  const [questionsReload, setQuestionsReload] = useState(0)
   const [form, setForm] = useState<FormState>({ name: '', email: '', answers: {} })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [booking, setBooking] = useState<BookingResult | null>(null)
+  const [bookedEmail, setBookedEmail] = useState('')
 
   // Keep the card in view when the step changes (matters on phones, where it is tall).
   const cardRef = useRef<HTMLDivElement>(null)
@@ -148,14 +151,19 @@ export default function SchedulePage() {
     if (!selectedType) return
     let cancelled = false
     setQuestions([])
+    setQuestionsState('loading')
     scheduleApi
       .questions(selectedType.id)
-      .then((data) => !cancelled && setQuestions(data || []))
-      .catch(() => !cancelled && setQuestions([]))
+      .then((data) => {
+        if (cancelled) return
+        setQuestions(data || [])
+        setQuestionsState('ready')
+      })
+      .catch(() => !cancelled && setQuestionsState('error'))
     return () => {
       cancelled = true
     }
-  }, [selectedType])
+  }, [selectedType, questionsReload])
 
   // Open times for the visible month
   useEffect(() => {
@@ -236,7 +244,8 @@ export default function SchedulePage() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!selectedType || !selectedSlot) return
+    if (!selectedType || !selectedSlot || submitting || questionsState !== 'ready') return
+    const email = form.email.trim()
     setSubmitting(true)
     setSubmitError('')
     setFieldErrors({})
@@ -245,7 +254,7 @@ export default function SchedulePage() {
       const result = await scheduleApi.book(selectedType.id, {
         starts_at: selectedSlot.starts_at,
         name: form.name.trim(),
-        email: form.email.trim(),
+        email,
         timezone: timeZone,
         booking_questions: questions
           .filter((q) => (form.answers[q.id] || '').trim())
@@ -253,22 +262,33 @@ export default function SchedulePage() {
         recaptcha_token: token,
       })
       setBooking(result)
+      setBookedEmail(email)
       setStep('done')
       setSlotsReload((n) => n + 1)
     } catch (err) {
       const apiErr = err as ScheduleApiError
-      if (apiErr.status === 409) {
-        setNotice(apiErr.message || 'That time was just taken. Please pick another time.')
+      const errs: Record<string, string> = {}
+      Object.entries(apiErr.errors || {}).forEach(([k, v]) => {
+        errs[k] = Array.isArray(v) ? v[0] : String(v)
+      })
+      if (apiErr.status === 409 || (apiErr.status === 422 && errs.starts_at)) {
+        // The time was taken or has passed: pick another one.
+        setNotice(
+          apiErr.status === 409
+            ? apiErr.message || 'That time was just taken. Please pick another time.'
+            : 'That time is no longer available. Please pick another time.'
+        )
         setSelectedSlot(null)
         setStep('time')
         setSlotsReload((n) => n + 1)
       } else if (apiErr.status === 422) {
-        const errs: Record<string, string> = {}
-        Object.entries(apiErr.errors || {}).forEach(([k, v]) => {
-          errs[k] = Array.isArray(v) ? v[0] : String(v)
-        })
         setFieldErrors(errs)
-        setSubmitError(apiErr.message || 'Please check the highlighted fields.')
+        // Errors with no field on the form (such as the time zone) go in the summary.
+        const inline = new Set(['name', 'email', 'booking_questions', ...questions.map((q) => 'question_' + q.id)])
+        const other = Object.entries(errs)
+          .filter(([k]) => !inline.has(k))
+          .map(([k, v]) => (k === 'timezone' ? 'Time zone: ' + v : v))
+        setSubmitError([apiErr.message || 'Please check the highlighted fields.', ...other].join(' '))
       } else {
         setSubmitError(apiErr.message || 'Your booking could not be completed. Please try again.')
       }
@@ -337,6 +357,7 @@ export default function SchedulePage() {
                   <button
                     type="button"
                     className="schedule-back"
+                    disabled={submitting}
                     onClick={() => (step === 'details' ? setStep('time') : chooseType(null))}
                   >
                     &larr; {step === 'details' ? 'Change time' : 'All meeting types'}
@@ -391,9 +412,9 @@ export default function SchedulePage() {
                           &rsaquo;
                         </button>
                       </div>
-                      <div className="schedule-calendar__grid" role="grid" aria-busy={slotsState === 'loading'}>
+                      <div className="schedule-calendar__grid" aria-busy={slotsState === 'loading'}>
                         {WEEKDAYS.map((d) => (
-                          <span key={d} className="schedule-calendar__weekday" role="columnheader">
+                          <span key={d} className="schedule-calendar__weekday" aria-hidden="true">
                             {d}
                           </span>
                         ))}
@@ -406,7 +427,6 @@ export default function SchedulePage() {
                             <button
                               key={key}
                               type="button"
-                              role="gridcell"
                               className={
                                 'schedule-day' +
                                 (open ? ' is-open' : '') +
@@ -482,6 +502,7 @@ export default function SchedulePage() {
                 {step === 'details' && selectedSlot && (
                   <form className="schedule-form" onSubmit={submit} noValidate={false}>
                     <h3 className="schedule-step-title">Your details</h3>
+                    <fieldset className="schedule-fieldset" disabled={submitting}>
                     <div className="schedule-field">
                       <label htmlFor="schedule-name">Name</label>
                       <input
@@ -564,16 +585,44 @@ export default function SchedulePage() {
                         </div>
                       )
                     })}
+                    {questionsState === 'loading' && (
+                      <p className="muted" role="status">
+                        Loading booking questions&hellip;
+                      </p>
+                    )}
+                    {questionsState === 'error' && (
+                      <div className="schedule-notice schedule-notice--error" role="alert">
+                        <p>The booking form couldn&rsquo;t load.</p>
+                        <div className="schedule-form__actions">
+                          <button type="button" className="btn btn-ghost" onClick={() => setQuestionsReload((n) => n + 1)}>
+                            Try again
+                          </button>
+                          <a className="btn btn-outline" href={TIDYCAL_PUBLIC_URL} target="_blank" rel="noreferrer">
+                            Book on TidyCal instead
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                    </fieldset>
                     {submitError && (
                       <p className="schedule-notice schedule-notice--error" role="alert">
                         {submitError}
                       </p>
                     )}
                     <div className="schedule-form__actions">
-                      <button type="button" className="btn btn-ghost" onClick={() => setStep('time')}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => setStep('time')}
+                        disabled={submitting}
+                      >
                         Back
                       </button>
-                      <button type="submit" className="btn btn-primary" disabled={submitting}>
+                      <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={submitting || questionsState !== 'ready'}
+                      >
                         {submitting ? 'Booking…' : 'Confirm booking'}
                       </button>
                     </div>
@@ -591,7 +640,7 @@ export default function SchedulePage() {
                       <br />
                       {formatDateTime(booking.starts_at, timeZone)} ({timeZoneLabel(timeZone)})
                     </p>
-                    <p className="muted">A calendar invitation is on its way to {form.email.trim()}.</p>
+                    <p className="muted">A calendar invitation is on its way to {bookedEmail}.</p>
                     {booking.meeting_url && /^https:\/\//.test(booking.meeting_url) && (
                       <p>
                         <a href={booking.meeting_url} target="_blank" rel="noreferrer">

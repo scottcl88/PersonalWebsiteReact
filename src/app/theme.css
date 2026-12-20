@@ -16,6 +16,7 @@
   --accent: #0f766e;
   --accent-hover: #115e59;
   --on-accent: #ffffff;
+  --danger: #b91c1c;
 
   --font: Inter, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
@@ -44,6 +45,7 @@
   --accent: #2dd4bf;
   --accent-hover: #5eead4;
   --on-accent: #042f2e;
+  --danger: #fca5a5;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.35);
   --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.45), 0 16px 32px rgb(0 0 0 / 0.5);
 }
@@ -59,6 +61,7 @@
     --accent: #2dd4bf;
     --accent-hover: #5eead4;
     --on-accent: #042f2e;
+    --danger: #fca5a5;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.35);
     --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.45), 0 16px 32px rgb(0 0 0 / 0.5);
   }
@@ -734,7 +737,10 @@ details.more-projects[open] summary::after { content: "\2212"; }
   background: var(--surface-alt);
   border-left: 3px solid var(--accent);
 }
-.schedule-notice--error { border-left-color: #dc2626; }
+.schedule-notice--error { border-left-color: var(--danger); }
+.schedule-notice p { margin: 0; }
+.schedule-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.schedule-back:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
 
 /* meeting types */
 .schedule-type-list {
@@ -963,8 +969,8 @@ details.more-projects[open] summary::after { content: "\2212"; }
 .schedule-form { max-width: 32rem; }
 .schedule-field { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }
 .schedule-field label { font-weight: 600; font-size: 0.9375rem; }
-.schedule-field .form-control[aria-invalid="true"] { border-color: #dc2626; }
-.schedule-field__error { margin: 0; font-size: 0.875rem; color: #dc2626; }
+.schedule-field .form-control[aria-invalid="true"] { border-color: var(--danger); }
+.schedule-field__error { margin: 0; font-size: 0.875rem; color: var(--danger); }
 .schedule-form__actions {
   display: flex;
   flex-wrap: wrap;

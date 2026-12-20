@@ -26,9 +26,13 @@ function setup(routes = {}, env = {}) {
     }
     if (path.startsWith('/booking-types?page=')) return json(200, { data: TYPES, next_page_url: null });
     if (/\/questions$/.test(path)) return json(200, { data: [] });
+    if (url.startsWith('https://www.google.com/recaptcha/api/siteverify')) {
+      const token = new URLSearchParams(init.body).get('response');
+      return json(200, token === 'good' ? { success: true, score: 0.9, action: 'schedule' } : { success: false });
+    }
     return json(404, {});
   });
-  const handler = createHandler({ env: { TIDYCAL_TOKEN: 'tok', ...env }, fetch, now: () => NOW });
+  const handler = createHandler({ env: { TIDYCAL_TOKEN: 'tok', RECAPTCHA_DISABLED: 'true', ...env }, fetch, now: () => NOW });
   return { handler, fetch, calls };
 }
 
@@ -168,6 +172,57 @@ describe('schedule-api', () => {
     const { handler } = setup({}, { RECAPTCHA_SECRET: 's' });
     const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
     expect(r.status).toBe(403);
+  });
+
+  test('fails closed when no reCAPTCHA secret is configured', async () => {
+    const { handler, calls } = setup({}, { RECAPTCHA_DISABLED: undefined });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
+    expect(r.status).toBe(403);
+    expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
+  });
+
+  test('books when the reCAPTCHA token verifies', async () => {
+    const { handler } = setup({ '/booking-types/1/bookings': () => json(201, { data: { starts_at: '2027-01-11T15:00:00Z' } }) }, { RECAPTCHA_SECRET: 's', RECAPTCHA_DISABLED: undefined });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', recaptcha_token: 'good' } });
+    expect(r.status).toBe(201);
+  });
+
+  test('limits timeslot lookups to the booking horizon', async () => {
+    const { handler, calls } = setup();
+    const r = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: '2030-01-01T00:00:00Z', ends_at: '2030-01-20T00:00:00Z' } });
+    expect(r.status).toBe(200);
+    expect(r.payload.data).toEqual([]);
+    expect(calls.some((c) => c.url.includes('/timeslots'))).toBe(false);
+  });
+
+  test('shares one upstream call between concurrent requests', async () => {
+    let release;
+    const gate = new Promise((res) => { release = res; });
+    const { handler, calls } = setup({
+      '/booking-types/1/timeslots': async () => { await gate; return json(200, { data: [] }); },
+    });
+    const q = { starts_at: '2027-01-11T00:00:00Z', ends_at: '2027-01-20T00:00:00Z' };
+    const a = call(handler, { path: '/booking-types/1/timeslots', query: q });
+    const b = call(handler, { path: '/booking-types/1/timeslots', query: q });
+    await new Promise((res) => setTimeout(res, 0));
+    release();
+    await Promise.all([a, b]);
+    expect(calls.filter((c) => c.url.includes('/timeslots'))).toHaveLength(1);
+  });
+
+  test('a conflict clears cached times so the taken slot is not offered again', async () => {
+    let n = 0;
+    const { handler, calls } = setup({
+      '/booking-types/1/timeslots': () => { n++; return json(200, { data: [] }); },
+      '/booking-types/1/bookings': () => json(409, {}),
+    });
+    const q = { starts_at: '2027-01-11T00:00:00Z', ends_at: '2027-01-20T00:00:00Z' };
+    const first = await call(handler, { path: '/booking-types/1/timeslots', query: q });
+    expect(first.headers['Cache-Control']).toBe('no-store');
+    await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
+    await call(handler, { path: '/booking-types/1/timeslots', query: q });
+    expect(n).toBe(2);
+    expect(calls.length).toBeGreaterThan(0);
   });
 
   test('reports when the token is missing', async () => {

@@ -78,3 +78,37 @@ test('falls back to the TidyCal page when the API is unavailable', async () => {
   render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
   await waitFor(() => expect(screen.getByRole('link', { name: 'Book on TidyCal instead' })).toBeInTheDocument());
 });
+
+test('a time that passed while filling the form sends the visitor back to pick another', async () => {
+  const base = global.fetch;
+  global.fetch = vi.fn((url, init) =>
+    url.includes('/bookings')
+      ? respond(422, { message: 'Please check the highlighted fields.', errors: { starts_at: ['Please choose a time in the future.'] } })
+      : base(url, init)
+  );
+  render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: /30 Minute Meeting/ }));
+  fireEvent.click((await screen.findAllByRole('button', { name: /^\d{1,2}:\d{2}/ }))[0]);
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
+  fireEvent.change(screen.getByLabelText('What would you like to discuss?'), { target: { value: 'x' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  expect(await screen.findByText('That time is no longer available. Please pick another time.')).toBeInTheDocument();
+});
+
+test('blocks booking until the questions load, and offers a retry', async () => {
+  const base = global.fetch;
+  let fail = true;
+  global.fetch = vi.fn((url, init) =>
+    url.includes('/questions') && fail ? respond(500, { message: 'down' }) : base(url, init)
+  );
+  render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: /30 Minute Meeting/ }));
+  fireEvent.click((await screen.findAllByRole('button', { name: /^\d{1,2}:\d{2}/ }))[0]);
+  expect(await screen.findByText(/booking form couldn’t load/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+  fail = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByLabelText('What would you like to discuss?')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeEnabled();
+});
