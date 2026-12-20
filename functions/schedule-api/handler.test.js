@@ -36,7 +36,7 @@ function setup(routes = {}, env = {}) {
   return { handler, fetch, calls };
 }
 
-async function call(handler, { method = 'GET', path, query = {}, body, origin = 'https://www.scottcl.com' }) {
+async function call(handler, { method = 'GET', path, query = {}, body, origin = 'https://www.scottcl.com', ip = '203.0.113.1' }) {
   const headers = {};
   let status = 0;
   let payload;
@@ -46,7 +46,7 @@ async function call(handler, { method = 'GET', path, query = {}, body, origin = 
     json(p) { payload = p; },
     send(p) { payload = p; },
   };
-  await handler({ method, path, query, body, headers: { origin } }, res);
+  await handler({ method, path, query, body, headers: { origin, 'x-forwarded-for': ip } }, res);
   return { status, payload, headers };
 }
 
@@ -223,6 +223,18 @@ describe('schedule-api', () => {
     await call(handler, { path: '/booking-types/1/timeslots', query: q });
     expect(n).toBe(2);
     expect(calls.length).toBeGreaterThan(0);
+  });
+
+  test('limits uncached lookups per client without blocking other visitors', async () => {
+    const { handler } = setup({ '/booking-types/1/timeslots': () => json(200, { data: [] }) });
+    const statuses = [];
+    for (let d = 11; d < 21; d++) {
+      const r = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: `2027-01-${d}T00:00:00Z`, ends_at: '2027-02-01T00:00:00Z' }, ip: '198.51.100.7' });
+      statuses.push(r.status);
+    }
+    expect(statuses.filter((x) => x === 429)).toHaveLength(2);
+    const other = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: '2027-01-25T00:00:00Z', ends_at: '2027-02-01T00:00:00Z' }, ip: '192.0.2.9' });
+    expect(other.status).toBe(200);
   });
 
   test('reports when the token is missing', async () => {

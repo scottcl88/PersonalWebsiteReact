@@ -24,6 +24,9 @@ const DEFAULT_HORIZON_DAYS = 180;
 const MAX_CACHE_ENTRIES = 200;
 // Upstream timeslot lookups allowed per minute per instance (TidyCal allows 60/min per account).
 const SLOT_LOOKUPS_PER_MINUTE = 30;
+// ...and per client, so one caller can't use up the shared budget.
+const CLIENT_LOOKUPS_PER_MINUTE = 8;
+const MAX_TRACKED_CLIENTS = 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function createHandler(options = {}) {
@@ -45,6 +48,7 @@ function createHandler(options = {}) {
   // already in flight can't put stale data back.
   const cache = new Map();
   let slotLookups = [];
+  const clientLookups = new Map();
 
   function cached(key, ttl, load) {
     const t = now();
@@ -71,11 +75,19 @@ function createHandler(options = {}) {
     for (const key of Array.from(cache.keys())) if (key.startsWith('slots:' + typeId + ':')) cache.delete(key);
   }
 
-  function takeSlotLookup() {
+  function takeSlotLookup(ip) {
     const t = now();
+    const client = ip || 'unknown';
+    const mine = (clientLookups.get(client) || []).filter((x) => x > t - 60000);
+    if (mine.length >= CLIENT_LOOKUPS_PER_MINUTE) return false;
     slotLookups = slotLookups.filter((x) => x > t - 60000);
     if (slotLookups.length >= SLOT_LOOKUPS_PER_MINUTE) return false;
     slotLookups.push(t);
+    mine.push(t);
+    clientLookups.delete(client);
+    clientLookups.set(client, mine);
+    // Forget the least recently seen clients (Map keeps insertion order).
+    while (clientLookups.size > MAX_TRACKED_CLIENTS) clientLookups.delete(clientLookups.keys().next().value);
     return true;
   }
 
@@ -142,7 +154,7 @@ function createHandler(options = {}) {
     });
   }
 
-  async function getTimeslots(type, query) {
+  async function getTimeslots(type, query, ip) {
     const id = type.id;
     const start = parseDate(query.starts_at);
     const end = parseDate(query.ends_at);
@@ -166,7 +178,7 @@ function createHandler(options = {}) {
     const toIso = new Date(Math.ceil(until.getTime() / DAY_MS) * DAY_MS).toISOString();
     const key = 'slots:' + id + ':' + fromIso + ':' + toIso;
     const hit = cache.get(key);
-    if (!(hit && hit.expires > t) && !takeSlotLookup()) {
+    if (!(hit && hit.expires > t) && !takeSlotLookup(ip)) {
       const err = new Error('Timeslot lookup budget exceeded');
       err.status = 429;
       throw err;
@@ -296,7 +308,7 @@ function createHandler(options = {}) {
     if (!type) return [404, { message: 'That meeting type is not available.' }];
 
     if (parts.length === 2 && method === 'GET') return [200, { data: type }];
-    if (parts.length === 3 && parts[2] === 'timeslots' && method === 'GET') return getTimeslots(type, query);
+    if (parts.length === 3 && parts[2] === 'timeslots' && method === 'GET') return getTimeslots(type, query, ip);
     if (parts.length === 3 && parts[2] === 'questions' && method === 'GET') {
       return [200, { data: await loadQuestions(type.id) }];
     }
