@@ -1,7 +1,7 @@
 import './App.scss';
 import './theme.css';
 import React, { useEffect } from 'react';
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import Home from './home/Home';
 import About from './about/About';
 import Header from './shared/Header';
@@ -40,6 +40,9 @@ function App() {
     <div className="App">
       <RouteScrollHandler />
 
+      <Link className="fab-schedule" to="/schedule">
+        Schedule time with me
+      </Link>
       <Header />
       <main role="main">
         <Routes>

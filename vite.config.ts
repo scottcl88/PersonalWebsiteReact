@@ -14,6 +14,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/setupTests.js',
+    exclude: ['tests/**', 'build/**', 'node_modules/**'],
   },
   resolve: {
     alias: {
