@@ -43,9 +43,15 @@ gcloud functions deploy scheduleApi \
   --trigger-http \
   --allow-unauthenticated \
   --entry-point scheduleApi \
+  --max-instances 1 \
   --set-secrets TIDYCAL_TOKEN=tidycal-token:latest,RECAPTCHA_SECRET=recaptcha-secret:latest \
   --set-env-vars RECAPTCHA_MIN_SCORE=0.5
 ```
+
+`--max-instances 1` matters: the cache, its invalidation after bookings and the
+request budgets live in memory, so a single instance keeps them consistent and
+keeps total TidyCal calls under the account's 60-per-minute limit. A personal
+booking page needs no more than one instance.
 
 If the contact form's email service already stores the reCAPTCHA secret in Secret
 Manager, point `RECAPTCHA_SECRET` at that secret instead of creating a new one.

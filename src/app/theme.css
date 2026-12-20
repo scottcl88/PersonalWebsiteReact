@@ -726,6 +726,8 @@ details.more-projects[open] summary::after { content: "\2212"; }
   padding: var(--space-8);
   text-align: center;
 }
+.schedule-step-title:focus,
+.schedule-summary__title:focus { outline: none; }
 .schedule-step-title {
   font-size: 1.25rem;
   margin: 0 0 var(--space-4);
@@ -748,7 +750,7 @@ details.more-projects[open] summary::after { content: "\2212"; }
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
   gap: var(--space-4);
 }
 .schedule-type {

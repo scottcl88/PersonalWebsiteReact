@@ -240,6 +240,28 @@ describe('schedule-api', () => {
     expect(forged.status).toBe(429);
   });
 
+  test('checks the 45-day limit after clamping a past start to now', async () => {
+    const { handler } = setup({ '/booking-types/1/timeslots': () => json(200, { data: [] }) });
+    const r = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: '2026-12-01T00:00:00Z', ends_at: '2027-01-20T00:00:00Z' } });
+    expect(r.status).toBe(200);
+  });
+
+  test('an unavailable-time 422 clears cached times for every meeting type', async () => {
+    const TYPES2 = [...TYPES, { id: 4, title: '1 Hour', duration_minutes: 60, url_slug: '1-hour', private: false, disabled_at: null, price: 0 }];
+    let n = 0;
+    const { handler } = setup({
+      '/booking-types?page=': () => json(200, { data: TYPES2, next_page_url: null }),
+      '/booking-types/4/timeslots': () => { n++; return json(200, { data: [] }); },
+      '/booking-types/1/bookings': () => json(422, { message: 'Invalid', errors: { starts_at: ['unavailable'] } }),
+    });
+    const q = { starts_at: '2027-01-11T00:00:00Z', ends_at: '2027-01-20T00:00:00Z' };
+    await call(handler, { path: '/booking-types/4/timeslots', query: q });
+    const b = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
+    expect(b.status).toBe(422);
+    await call(handler, { path: '/booking-types/4/timeslots', query: q });
+    expect(n).toBe(2);
+  });
+
   test('reports when the token is missing', async () => {
     const handler = createHandler({ env: {}, fetch: vi.fn(), now: () => NOW });
     const r = await call(handler, { path: '/booking-types' });

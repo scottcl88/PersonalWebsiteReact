@@ -71,7 +71,7 @@ export function monthGrid(ym: YearMonth): (number | null)[] {
 }
 
 export function formatMonth(ym: YearMonth): string {
-  return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+  return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC', calendar: 'gregory' }).format(
     new Date(Date.UTC(ym.year, ym.month, 1))
   );
 }
@@ -84,6 +84,7 @@ export function formatDayKey(key: string): string {
     month: 'long',
     day: 'numeric',
     timeZone: 'UTC',
+    calendar: 'gregory',
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
@@ -100,6 +101,7 @@ export function formatDateTime(iso: string, timeZone: string): string {
     hour: 'numeric',
     minute: '2-digit',
     timeZone,
+    calendar: 'gregory',
   }).format(new Date(iso));
 }
 

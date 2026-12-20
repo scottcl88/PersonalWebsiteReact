@@ -73,8 +73,10 @@ function createHandler(options = {}) {
     return entry.promise;
   }
 
-  function invalidateSlots(typeId) {
-    for (const key of Array.from(cache.keys())) if (key.startsWith('slots:' + typeId + ':')) cache.delete(key);
+  // All meeting types share one calendar, so a booking of any type can close slots
+  // in every other type: clear them all.
+  function invalidateSlots() {
+    for (const key of Array.from(cache.keys())) if (key.startsWith('slots:')) cache.delete(key);
   }
 
   function takeSlotLookup(ip) {
@@ -163,15 +165,15 @@ function createHandler(options = {}) {
     if (!start || !end || end <= start) {
       return [400, { message: 'starts_at and ends_at must be valid times, with ends_at after starts_at.' }];
     }
-    if (end - start > MAX_RANGE_DAYS * DAY_MS) {
+    const t = now();
+    const from = new Date(Math.max(start.getTime(), t));
+    if (end - from > MAX_RANGE_DAYS * DAY_MS) {
       return [400, { message: 'The range can be at most ' + MAX_RANGE_DAYS + ' days.' }];
     }
     // Only look as far ahead as the booking type can be booked.
     const horizonDays = Number(type.latest_availability_days) > 0
       ? Number(type.latest_availability_days) + 1
       : DEFAULT_HORIZON_DAYS;
-    const t = now();
-    const from = new Date(Math.max(start.getTime(), t));
     const until = new Date(Math.min(end.getTime(), t + horizonDays * DAY_MS));
     if (until <= from) return [200, { data: [] }];
     // Widen the range to whole UTC days so visitors share cache keys and
@@ -201,10 +203,12 @@ function createHandler(options = {}) {
     // The upstream range was widened, so trim back to what was asked for.
     const lo = from.getTime();
     const hi = until.getTime();
+    // Read the clock again: slots may have started while we waited on TidyCal.
+    const after = now();
     return [200, {
       data: slots.filter((s) => {
         const st = Date.parse(s.starts_at);
-        return st > t && st >= lo && st < hi;
+        return st > after && st >= lo && st < hi;
       }),
     }];
   }
@@ -271,10 +275,11 @@ function createHandler(options = {}) {
     });
 
     if (r.status === 409) {
-      invalidateSlots(type.id);
+      invalidateSlots();
       return [409, { message: 'That time was just taken. Please pick another time.' }];
     }
     if (r.status === 422) {
+      if (r.body && r.body.errors && r.body.errors.starts_at) invalidateSlots();
       return [422, {
         message: (r.body && r.body.message) || 'Please check the highlighted fields.',
         errors: (r.body && r.body.errors) || {},
@@ -283,7 +288,7 @@ function createHandler(options = {}) {
     if (!r.ok) throw upstreamError(r);
 
     // Times changed: drop cached slots so the next visitor sees fresh ones.
-    invalidateSlots(type.id);
+    invalidateSlots();
 
     const booking = (r.body && r.body.data) || {};
     return [201, {

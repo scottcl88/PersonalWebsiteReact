@@ -97,14 +97,22 @@ export default function SchedulePage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  // True when the booking failed for a reason the visitor can't fix in the form.
+  const [submitFailed, setSubmitFailed] = useState(false)
   const [booking, setBooking] = useState<BookingResult | null>(null)
   const [bookedEmail, setBookedEmail] = useState('')
 
   // Keep the card in view when the step changes (matters on phones, where it is tall).
+  // Move focus to the new step's heading after the visitor moves between steps, so
+  // keyboard and screen-reader users keep their place (not on first load).
   const cardRef = useRef<HTMLDivElement>(null)
+  const navigated = useRef(false)
   useEffect(() => {
     const top = cardRef.current?.getBoundingClientRect().top
     if (top !== undefined && top < 0) window.scrollTo(0, Math.max(0, top + window.scrollY - 80))
+    if (!navigated.current) return
+    const heading = cardRef.current?.querySelector<HTMLElement>('[data-step-heading]')
+    heading?.focus({ preventScroll: true })
   }, [step, typeSlug])
 
   const selectedType = useMemo(
@@ -226,6 +234,7 @@ export default function SchedulePage() {
   }, [slotsState, slotsByDay, selectedDay])
 
   const chooseType = useCallback((type: BookingType | null) => {
+    navigated.current = true
     setTypeSlug(type ? type.url_slug : null)
   }, [])
 
@@ -236,6 +245,7 @@ export default function SchedulePage() {
   }
 
   const chooseSlot = (slot: Timeslot) => {
+    navigated.current = true
     setSelectedSlot(slot)
     setNotice('')
     setSubmitError('')
@@ -248,6 +258,7 @@ export default function SchedulePage() {
     const email = form.email.trim()
     setSubmitting(true)
     setSubmitError('')
+    setSubmitFailed(false)
     setFieldErrors({})
     try {
       const token = await recaptchaToken()
@@ -291,6 +302,7 @@ export default function SchedulePage() {
         setSubmitError([apiErr.message || 'Please check the highlighted fields.', ...other].join(' '))
       } else {
         setSubmitError(apiErr.message || 'Your booking could not be completed. Please try again.')
+        setSubmitFailed(true)
       }
     } finally {
       setSubmitting(false)
@@ -330,7 +342,9 @@ export default function SchedulePage() {
 
           {typesState === 'ready' && !selectedType && (
             <div className="schedule-types">
-              <h2 className="schedule-step-title">Choose a meeting length</h2>
+              <h2 className="schedule-step-title" tabIndex={-1} data-step-heading>
+                Choose a meeting length
+              </h2>
               {types.length === 0 ? (
                 <Fallback message="There are no meeting types to book right now." />
               ) : (
@@ -358,13 +372,19 @@ export default function SchedulePage() {
                     type="button"
                     className="schedule-back"
                     disabled={submitting}
-                    onClick={() => (step === 'details' ? setStep('time') : chooseType(null))}
+                    onClick={() => {
+                      navigated.current = true
+                      if (step === 'details') setStep('time')
+                      else chooseType(null)
+                    }}
                   >
                     &larr; {step === 'details' ? 'Change time' : 'All meeting types'}
                   </button>
                 )}
                 <p className="schedule-summary__host muted">Scott Lewis</p>
-                <h2 className="schedule-summary__title">{selectedType.title}</h2>
+                <h2 className="schedule-summary__title" tabIndex={-1} data-step-heading={step === 'time' ? '' : undefined}>
+                  {selectedType.title}
+                </h2>
                 <ul className="schedule-summary__meta">
                   <li>
                     <span aria-hidden="true">&#9719;</span> {formatDuration(selectedType.duration_minutes)}
@@ -471,9 +491,14 @@ export default function SchedulePage() {
                       {slotsState === 'error' && (
                         <div className="schedule-empty">
                           <p className="muted">Open times couldn&rsquo;t load.</p>
-                          <button type="button" className="btn btn-ghost" onClick={() => setSlotsReload((n) => n + 1)}>
-                            Try again
-                          </button>
+                          <div className="schedule-form__actions">
+                            <button type="button" className="btn btn-ghost" onClick={() => setSlotsReload((n) => n + 1)}>
+                              Try again
+                            </button>
+                            <a className="btn btn-outline" href={TIDYCAL_PUBLIC_URL} target="_blank" rel="noreferrer">
+                              Book on TidyCal instead
+                            </a>
+                          </div>
                         </div>
                       )}
                       {slotsState === 'ready' && !selectedDay && (
@@ -501,7 +526,9 @@ export default function SchedulePage() {
 
                 {step === 'details' && selectedSlot && (
                   <form className="schedule-form" onSubmit={submit} noValidate={false}>
-                    <h3 className="schedule-step-title">Your details</h3>
+                    <h3 className="schedule-step-title" tabIndex={-1} data-step-heading>
+                      Your details
+                    </h3>
                     <fieldset className="schedule-fieldset" disabled={submitting}>
                     <div className="schedule-field">
                       <label htmlFor="schedule-name">Name</label>
@@ -515,8 +542,13 @@ export default function SchedulePage() {
                         value={form.name}
                         onChange={(e) => setForm({ ...form, name: e.target.value })}
                         aria-invalid={!!fieldErrors.name}
+                        aria-describedby={fieldErrors.name ? 'schedule-name-error' : undefined}
                       />
-                      {fieldErrors.name && <p className="schedule-field__error">{fieldErrors.name}</p>}
+                      {fieldErrors.name && (
+                        <p id="schedule-name-error" className="schedule-field__error">
+                          {fieldErrors.name}
+                        </p>
+                      )}
                     </div>
                     <div className="schedule-field">
                       <label htmlFor="schedule-email">Email</label>
@@ -530,8 +562,13 @@ export default function SchedulePage() {
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
                         aria-invalid={!!fieldErrors.email}
+                        aria-describedby={fieldErrors.email ? 'schedule-email-error' : undefined}
                       />
-                      {fieldErrors.email && <p className="schedule-field__error">{fieldErrors.email}</p>}
+                      {fieldErrors.email && (
+                        <p id="schedule-email-error" className="schedule-field__error">
+                          {fieldErrors.email}
+                        </p>
+                      )}
                     </div>
                     {questions.map((q) => {
                       const id = `schedule-q-${q.id}`
@@ -539,6 +576,11 @@ export default function SchedulePage() {
                       const set = (v: string) => setForm({ ...form, answers: { ...form.answers, [q.id]: v } })
                       const err = fieldErrors['question_' + q.id] || fieldErrors.booking_questions
                       const long = /textarea|long|paragraph/i.test(q.question_type)
+                      const errId = `${id}-error`
+                      const a11y = {
+                        'aria-invalid': !!err,
+                        'aria-describedby': err ? errId : undefined,
+                      }
                       return (
                         <div className="schedule-field" key={q.id}>
                           <label htmlFor={id}>
@@ -550,6 +592,7 @@ export default function SchedulePage() {
                               id={id}
                               className="form-control"
                               required={q.required}
+                              {...a11y}
                               value={value}
                               onChange={(e) => set(e.target.value)}
                             >
@@ -567,6 +610,7 @@ export default function SchedulePage() {
                               rows={4}
                               maxLength={2000}
                               required={q.required}
+                              {...a11y}
                               value={value}
                               onChange={(e) => set(e.target.value)}
                             />
@@ -577,11 +621,16 @@ export default function SchedulePage() {
                               type="text"
                               maxLength={2000}
                               required={q.required}
+                              {...a11y}
                               value={value}
                               onChange={(e) => set(e.target.value)}
                             />
                           )}
-                          {err && <p className="schedule-field__error">{err}</p>}
+                          {err && (
+                            <p id={errId} className="schedule-field__error">
+                              {err}
+                            </p>
+                          )}
                         </div>
                       )
                     })}
@@ -605,15 +654,27 @@ export default function SchedulePage() {
                     )}
                     </fieldset>
                     {submitError && (
-                      <p className="schedule-notice schedule-notice--error" role="alert">
-                        {submitError}
-                      </p>
+                      <div className="schedule-notice schedule-notice--error" role="alert">
+                        <p>{submitError}</p>
+                        {submitFailed && (
+                          <p>
+                            Still not working?{' '}
+                            <a href={TIDYCAL_PUBLIC_URL} target="_blank" rel="noreferrer">
+                              Book on TidyCal instead
+                            </a>
+                            .
+                          </p>
+                        )}
+                      </div>
                     )}
                     <div className="schedule-form__actions">
                       <button
                         type="button"
                         className="btn btn-ghost"
-                        onClick={() => setStep('time')}
+                        onClick={() => {
+                          navigated.current = true
+                          setStep('time')
+                        }}
                         disabled={submitting}
                       >
                         Back
@@ -634,7 +695,9 @@ export default function SchedulePage() {
                     <span className="schedule-done__icon" aria-hidden="true">
                       &#10003;
                     </span>
-                    <h3 className="schedule-step-title">You&rsquo;re booked</h3>
+                    <h3 className="schedule-step-title" tabIndex={-1} data-step-heading>
+                      You&rsquo;re booked
+                    </h3>
                     <p>
                       <strong>{booking.booking_type.title}</strong>
                       <br />
