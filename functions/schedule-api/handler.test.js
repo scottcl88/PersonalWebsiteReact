@@ -78,6 +78,29 @@ describe('schedule-api', () => {
     expect(r.payload.data).toHaveLength(1);
     const slotCall = calls.find((c) => c.url.includes('/timeslots'));
     expect(slotCall.url).toContain(encodeURIComponent('2027-01-10T12:00:00.000Z'));
+    expect(slotCall.url).toContain(encodeURIComponent('2027-02-02T00:00:00.000Z'));
+  });
+
+  test('rounds ranges to whole hours so similar requests share one upstream call', async () => {
+    const { handler, calls } = setup({
+      '/booking-types/1/timeslots': () => json(200, { data: [{ starts_at: '2027-01-10T12:10:00Z', ends_at: '2027-01-10T12:40:00Z' }] }),
+    });
+    for (const end of ['2027-01-20T05:00:00.001Z', '2027-01-20T05:30:00Z', '2027-01-20T05:59:59Z']) {
+      const r = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: '2027-01-11T00:00:00Z', ends_at: end } });
+      expect(r.status).toBe(200);
+    }
+    expect(calls.filter((c) => c.url.includes('/timeslots'))).toHaveLength(1);
+  });
+
+  test('drops slots that have already started', async () => {
+    const { handler } = setup({
+      '/booking-types/1/timeslots': () => json(200, { data: [
+        { starts_at: '2027-01-10T11:30:00Z', ends_at: '2027-01-10T12:00:00Z' },
+        { starts_at: '2027-01-10T13:00:00Z', ends_at: '2027-01-10T13:30:00Z' },
+      ] }),
+    });
+    const r = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: '2027-01-10T00:00:00Z', ends_at: '2027-01-11T00:00:00Z' } });
+    expect(r.payload.data.map((s) => s.starts_at)).toEqual(['2027-01-10T13:00:00Z']);
   });
 
   test('rejects ranges over 45 days', async () => {

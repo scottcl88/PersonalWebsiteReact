@@ -19,6 +19,8 @@ const DEFAULT_ORIGINS = ['https://www.scottcl.com', 'https://scottcl.com'];
 const MAX_RANGE_DAYS = 45;
 const TYPES_TTL_MS = 5 * 60 * 1000;
 const SLOTS_TTL_MS = 60 * 1000;
+const HOUR_MS = 3600000;
+const MAX_CACHE_ENTRIES = 200;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function createHandler(options = {}) {
@@ -39,6 +41,15 @@ function createHandler(options = {}) {
     const hit = cache.get(key);
     if (hit && hit.expires > now()) return hit.value;
     const value = await load();
+    if (cache.size >= MAX_CACHE_ENTRIES) {
+      const t = now();
+      for (const [k, v] of cache) if (v.expires <= t) cache.delete(k);
+      // Still full: drop the oldest entries (Map keeps insertion order).
+      for (const k of cache.keys()) {
+        if (cache.size < MAX_CACHE_ENTRIES) break;
+        cache.delete(k);
+      }
+    }
     cache.set(key, { value, expires: now() + ttl });
     return value;
   }
@@ -117,9 +128,10 @@ function createHandler(options = {}) {
     if (end - from > MAX_RANGE_DAYS * 86400000) {
       return [400, { message: 'The range can be at most ' + MAX_RANGE_DAYS + ' days.' }];
     }
-    // Round to the minute so cache keys repeat between visitors.
-    const fromIso = new Date(Math.floor(from.getTime() / 60000) * 60000).toISOString();
-    const toIso = end.toISOString();
+    // Widen the range to whole UTC hours so visitors share cache keys and
+    // arbitrary ranges can't mint unlimited distinct upstream requests.
+    const fromIso = new Date(Math.floor(from.getTime() / HOUR_MS) * HOUR_MS).toISOString();
+    const toIso = new Date(Math.ceil(end.getTime() / HOUR_MS) * HOUR_MS).toISOString();
     const slots = await cached('slots:' + id + ':' + fromIso + ':' + toIso, SLOTS_TTL_MS, async () => {
       const r = await tidycal(
         '/booking-types/' + id + '/timeslots?starts_at=' + encodeURIComponent(fromIso) + '&ends_at=' + encodeURIComponent(toIso)
@@ -131,7 +143,8 @@ function createHandler(options = {}) {
         available_bookings: s.available_bookings,
       }));
     });
-    return [200, { data: slots }];
+    const t = now();
+    return [200, { data: slots.filter((s) => Date.parse(s.starts_at) > t) }];
   }
 
   async function verifyRecaptcha(tokenValue, ip) {
