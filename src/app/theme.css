@@ -715,10 +715,10 @@ details.more-projects[open] summary::after { content: "\2212"; }
   text-align: center;
   padding: var(--space-8);
 }
-.tidycal-embed {
+.tidycal-slot {
   min-height: 600px;
 }
-.tidycal-embed iframe {
+.tidycal-slot iframe {
   display: block;
   width: 100%;
   border: none;

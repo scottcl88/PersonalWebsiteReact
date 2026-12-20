@@ -7,27 +7,33 @@ const TIDYCAL_FALLBACK_URL = 'https://tidycal.com/scottcl'
 type EmbedState = 'loading' | 'ready' | 'error'
 
 export default function SchedulePage() {
-  const containerRef = useRef<HTMLDivElement>(null)
+  const slotRef = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<EmbedState>('loading')
 
   useEffect(() => {
     let cancelled = false
 
-    const initEmbed = () => {
-      const el = containerRef.current
+    const mount = () => {
+      if (cancelled) return
+      const slot = slotRef.current
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const TidyCal = (window as any).TidyCal
-      if (el && typeof TidyCal?.init === 'function') {
-        TidyCal.init(el)
-        if (!cancelled) setState('ready')
-      } else if (!cancelled) {
+      if (!slot || typeof TidyCal?.init !== 'function') {
         setState('error')
+        return
       }
+      // Create the container imperatively so TidyCal can replace it with its
+      // iframe without fighting React's reconciliation of `slot`.
+      const el = document.createElement('div')
+      el.dataset.path = TIDYCAL_PATH
+      slot.appendChild(el)
+      TidyCal.init(el)
+      setState('ready')
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if ((window as any).TidyCal) {
-      initEmbed()
+      mount()
       return
     }
 
@@ -35,7 +41,7 @@ export default function SchedulePage() {
       `script[src="${TIDYCAL_EMBED_SRC}"]`
     )
     if (existing) {
-      existing.addEventListener('load', initEmbed)
+      existing.addEventListener('load', mount)
       existing.addEventListener('error', () => !cancelled && setState('error'))
       return
     }
@@ -43,7 +49,7 @@ export default function SchedulePage() {
     const script = document.createElement('script')
     script.src = TIDYCAL_EMBED_SRC
     script.async = true
-    script.onload = initEmbed
+    script.onload = mount
     script.onerror = () => !cancelled && setState('error')
     document.body.appendChild(script)
 
@@ -69,12 +75,7 @@ export default function SchedulePage() {
             </p>
           )}
 
-          <div
-            ref={containerRef}
-            className="tidycal-embed"
-            data-path={TIDYCAL_PATH}
-            aria-busy={state === 'loading'}
-          />
+          <div ref={slotRef} className="tidycal-slot" />
 
           {state === 'error' && (
             <div className="schedule-fallback">
