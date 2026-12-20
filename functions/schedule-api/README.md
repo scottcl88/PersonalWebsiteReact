@@ -21,6 +21,7 @@ browser. It has no dependencies and runs on Node 22+.
 | `RECAPTCHA_SECRET` | yes | reCAPTCHA v3 secret for the site key the website already uses. Bookings need a valid token with action `schedule`; without this secret every booking is refused. |
 | `RECAPTCHA_DISABLED` | no | Set to `true` only for local development to accept bookings without reCAPTCHA. Never set it in production. |
 | `RECAPTCHA_MIN_SCORE` | no | Minimum reCAPTCHA score, default `0.5`. |
+| `TRUSTED_PROXY_HOPS` | no | Number of your own proxies (such as a load balancer) in front of the function, used to find the client IP for per-client rate limits. Default `0` (deployed directly). |
 
 ## Deploy to Google Cloud Functions
 

@@ -42,6 +42,8 @@ function createHandler(options = {}) {
   // Bookings fail closed without a reCAPTCHA secret unless this is explicitly set (local dev only).
   const recaptchaDisabled = env.RECAPTCHA_DISABLED === 'true';
   const recaptchaMinScore = Number(env.RECAPTCHA_MIN_SCORE || 0.5);
+  // Proxies of our own (e.g. a load balancer) between Google's front end and this function.
+  const trustedProxyHops = Math.max(0, Number(env.TRUSTED_PROXY_HOPS || 0) | 0);
 
   // key -> { promise, expires }. The pending promise is stored right away so concurrent
   // misses share one upstream call; invalidation removes the entry, so a load that was
@@ -342,7 +344,13 @@ function createHandler(options = {}) {
 
     try {
       const path = (req.path || new URL(req.url, 'http://local').pathname || '/');
-      const ip = (req.headers && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.ip;
+      // Google's front end appends the real client IP to X-Forwarded-For; entries before
+      // it come from the caller and can be forged. Count back past any proxies we run.
+      const xff = String((req.headers && req.headers['x-forwarded-for']) || '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
+      const ip = xff[xff.length - 1 - trustedProxyHops] || req.ip;
       const [status, payload] = await route(req.method, path, req.query || {}, req.body, ip);
       if (req.method === 'GET' && status === 200) {
         // Open times change as people book, so never let the browser reuse them.

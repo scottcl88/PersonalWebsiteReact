@@ -235,6 +235,9 @@ describe('schedule-api', () => {
     expect(statuses.filter((x) => x === 429)).toHaveLength(2);
     const other = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: '2027-01-25T00:00:00Z', ends_at: '2027-02-01T00:00:00Z' }, ip: '192.0.2.9' });
     expect(other.status).toBe(200);
+    // Forging extra X-Forwarded-For entries doesn't make the same client look new.
+    const forged = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: '2027-01-26T00:00:00Z', ends_at: '2027-02-01T00:00:00Z' }, ip: '10.9.9.9, 198.51.100.7' });
+    expect(forged.status).toBe(429);
   });
 
   test('reports when the token is missing', async () => {
