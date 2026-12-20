@@ -92,6 +92,18 @@ describe('schedule-api', () => {
     expect(calls.filter((c) => c.url.includes('/timeslots'))).toHaveLength(1);
   });
 
+  test('trims the widened upstream range back to the requested window', async () => {
+    const { handler } = setup({
+      '/booking-types/1/timeslots': () => json(200, { data: [
+        { starts_at: '2027-01-11T09:00:00Z', ends_at: '2027-01-11T09:30:00Z' },
+        { starts_at: '2027-01-11T09:45:00Z', ends_at: '2027-01-11T10:15:00Z' },
+        { starts_at: '2027-01-11T10:45:00Z', ends_at: '2027-01-11T11:15:00Z' },
+      ] }),
+    });
+    const r = await call(handler, { path: '/booking-types/1/timeslots', query: { starts_at: '2027-01-11T09:30:00Z', ends_at: '2027-01-11T10:30:00Z' } });
+    expect(r.payload.data.map((s) => s.starts_at)).toEqual(['2027-01-11T09:45:00Z']);
+  });
+
   test('drops slots that have already started', async () => {
     const { handler } = setup({
       '/booking-types/1/timeslots': () => json(200, { data: [

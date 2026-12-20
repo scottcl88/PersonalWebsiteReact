@@ -143,8 +143,16 @@ function createHandler(options = {}) {
         available_bookings: s.available_bookings,
       }));
     });
+    // The upstream range was widened, so trim back to what was asked for.
     const t = now();
-    return [200, { data: slots.filter((s) => Date.parse(s.starts_at) > t) }];
+    const lo = Math.max(from.getTime(), t);
+    const hi = end.getTime();
+    return [200, {
+      data: slots.filter((s) => {
+        const st = Date.parse(s.starts_at);
+        return st > t && st >= lo && st < hi;
+      }),
+    }];
   }
 
   async function verifyRecaptcha(tokenValue, ip) {
