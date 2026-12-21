@@ -30,12 +30,15 @@ const MAX_TRACKED_CLIENTS = 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[0-9 ().\-]{7,30}$/;
 
+const VIDEO_RE = /video|zoom|meet|online|google|teams/i;
+
 // How the guest wants to meet. The page offers exactly these.
 const MEETING_METHODS = {
-  video: { label: 'Video meeting', needsPhone: false, option: /video|zoom|meet|online|google|teams/i },
+  video: { label: 'Video meeting', needsPhone: false, option: VIDEO_RE },
   scott_calls: { label: 'Phone call: Scott calls the guest', needsPhone: true, option: /phone|call/i },
   guest_calls: { label: 'Phone call: guest calls Scott', needsPhone: true, option: /phone|call/i },
 };
+const hasMethod = (m) => typeof m === 'string' && Object.prototype.hasOwnProperty.call(MEETING_METHODS, m);
 
 function createHandler(options = {}) {
   const env = options.env || process.env;
@@ -250,7 +253,7 @@ function createHandler(options = {}) {
     if (!timezone || !isValidTimeZone(timezone)) errors.timezone = ['Please choose a valid time zone.'];
     if (!startsAt || startsAt.getTime() <= now()) errors.starts_at = ['Please choose a time in the future.'];
 
-    const method = MEETING_METHODS[body.meeting_method] ? body.meeting_method : '';
+    const method = hasMethod(body.meeting_method) ? body.meeting_method : '';
     // Only call options use a phone number; ignore one sent with a video booking.
     const phone = method && MEETING_METHODS[method].needsPhone && typeof body.phone === 'string' ? body.phone.trim() : '';
     const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 2000) : '';
@@ -265,6 +268,11 @@ function createHandler(options = {}) {
 
     if (Object.keys(errors).length) {
       return [422, { message: 'Please check the highlighted fields.', errors }];
+    }
+    if (!answers) {
+      // Booking anyway would lose the call details, so send the guest to TidyCal.
+      console.error('schedule-api: booking type ' + type.id + ' has no free-text question for the meeting details');
+      return [503, { message: 'This meeting type can’t be booked here right now. Please book it on TidyCal instead.' }];
     }
 
     if (!(await verifyRecaptcha(body.recaptcha_token, ip))) {
@@ -394,6 +402,7 @@ function answerQuestions(questions, method, phone, notes) {
   const answers = new Map();
   let phonePlaced = !phone;
   let methodPlaced = false;
+  let methodAsked = false;
   let detailsQ = null;
   for (const q of questions) {
     const text = String(q.question || '').toLowerCase();
@@ -401,16 +410,21 @@ function answerQuestions(questions, method, phone, notes) {
     if (!phonePlaced && options.length === 0 && /phone|number|mobile|cell/.test(text)) {
       answers.set(q.id, phone);
       phonePlaced = true;
-    } else if (!methodPlaced && /how|method|prefer|call|video|meet|location|contact/.test(text)) {
+    } else if (!methodAsked && /how|method|prefer|call|video|meet|location|contact/.test(text)) {
       if (options.length) {
-        const match = options.find((o) => method.option.test(String(o)));
+        // A call option must not be a video one ("Video call"), and an option
+        // can't say who calls whom, so call methods also keep their full label
+        // for the free-text answer below.
+        const match = options.find((o) => method.option.test(String(o)) && (!method.needsPhone || !VIDEO_RE.test(String(o))));
         if (match) {
           answers.set(q.id, String(match));
-          methodPlaced = true;
+          methodPlaced = !method.needsPhone;
+          methodAsked = true;
         }
       } else {
         answers.set(q.id, method.label);
         methodPlaced = true;
+        methodAsked = true;
       }
     } else if (!detailsQ && options.length === 0) {
       detailsQ = q;
@@ -425,8 +439,10 @@ function answerQuestions(questions, method, phone, notes) {
     if (target) {
       const before = answers.get(target.id);
       answers.set(target.id, [before, ...leftover].filter(Boolean).join('\n').slice(0, 2000));
-    } else if (!methodPlaced || !phonePlaced) {
-      console.warn('schedule-api: booking type has no free-text question; meeting details were not sent');
+    } else if (method.needsPhone) {
+      // Nowhere to put who calls whom or the number: the caller must not book.
+      // (A video booking can go ahead; its link comes from the TidyCal location.)
+      return null;
     }
   }
   // TidyCal rejects a booking that leaves a required question blank, and the

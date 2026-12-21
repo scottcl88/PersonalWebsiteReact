@@ -272,7 +272,24 @@ describe('schedule-api', () => {
     expect(bad.payload.errors.phone).toBeTruthy();
     const unknown = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { ...base, meeting_method: 'carrier_pigeon' } });
     expect(unknown.payload.errors.meeting_method).toBeTruthy();
+    for (const inherited of ['constructor', 'toString', '__proto__']) {
+      const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { ...base, meeting_method: inherited } });
+      expect(r.status).toBe(422);
+      expect(r.payload.errors.meeting_method).toBeTruthy();
+    }
     expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
+  });
+
+  test('a call is not booked when the meeting type cannot record its details', async () => {
+    const { handler, calls } = setup();
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: {
+      starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC',
+      meeting_method: 'guest_calls', phone: '919-555-0100', recaptcha_token: 't',
+    } });
+    expect(r.status).toBe(503);
+    expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
+    err.mockRestore();
   });
 
   test('a phone number sent with a video booking is ignored', async () => {
@@ -332,12 +349,27 @@ describe('answerQuestions', () => {
       { id: 2, question: 'Phone number', question_answers: [] },
       { id: 3, question: 'Anything else?', question_answers: [] },
     ], call_, '919-555-0100', 'Agenda');
+    // "Phone call" can't say who calls whom, so the full label goes in the text answer too.
     expect(out).toEqual([
       { booking_type_question_id: 1, answer: 'Phone call' },
       { booking_type_question_id: 2, answer: '919-555-0100' },
-      { booking_type_question_id: 3, answer: 'Agenda' },
+      { booking_type_question_id: 3, answer: 'Meeting: Phone call: Scott calls the guest\nNotes: Agenda' },
     ]);
     const v = answerQuestions([{ id: 1, question: 'How would you like to meet?', question_answers: ['Phone call', 'Zoom'] }], video, '', '');
     expect(v).toEqual([{ booking_type_question_id: 1, answer: 'Zoom' }]);
+  });
+  test('never picks a video option for a phone call', () => {
+    const { answerQuestions } = require('./handler.js');
+    const out = answerQuestions([
+      { id: 1, question: 'How should we meet?', question_answers: ['Video call', 'Phone'] },
+      { id: 2, question: 'Notes', question_answers: [] },
+    ], call_, '919-555-0100', '');
+    expect(out[0]).toEqual({ booking_type_question_id: 1, answer: 'Phone' });
+  });
+  test('returns null when a call has nowhere to record its details', () => {
+    const { answerQuestions } = require('./handler.js');
+    expect(answerQuestions([], call_, '919-555-0100', '')).toBeNull();
+    expect(answerQuestions([{ id: 1, question: 'Size', question_answers: ['S', 'M'] }], call_, '919-555-0100', '')).toBeNull();
+    expect(answerQuestions([], video, '', '')).toEqual([]);
   });
 });
