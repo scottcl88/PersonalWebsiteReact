@@ -1,126 +1,101 @@
 import axios from 'axios';
-import React from 'react';
+import React, { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { loadRecaptcha, recaptchaToken } from '../shared/recaptcha';
 
-class Contact extends React.Component {
+// Shared email service endpoint.
+const API_URL = (import.meta as any).env?.VITE_EMAIL_API_URL
+  || 'https://us-central1-nichecloud-email-services.cloudfunctions.net/submitContactForm';
 
-    state: any = { showErrorToast: false, showSuccessToast: false, disableButton: false, email: "", name: "", subject: "", message: "" };
-    constructor(props: any) {
-        super(props);
-        this.handleInputChange = this.handleInputChange.bind(this);
+const EMPTY_FORM = { name: '', email: '', subject: '', message: '' };
+
+type Status = 'idle' | 'sending' | 'sent' | 'error';
+
+function Contact() {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [status, setStatus] = useState<Status>('idle');
+
+  useEffect(() => {
+    loadRecaptcha().catch(() => undefined);
+  }, []);
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setForm((f) => ({ ...f, [name]: value }));
+  };
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (status === 'sending' || !e.currentTarget.checkValidity()) return;
+    setStatus('sending');
+    try {
+      const botToken = (await recaptchaToken('submit')) || '';
+      await axios.post(
+        API_URL,
+        { formId: 'portfolio-contact', ...form, botToken },
+        { headers: { 'Content-Type': 'application/json' } },
+      );
+      setForm(EMPTY_FORM);
+      setStatus('sent');
+    } catch {
+      // Keep what the visitor wrote so they can try again.
+      setStatus('error');
     }
+  };
 
-    handleInputChange(event: any) {
-        const target = event.target;
-        const value = target.type === "checkbox" ? target.checked : target.value;
-        const name = target.name;
-        this.setState({
-            [name]: value,
-        });
-    }
-    showToast = (key: 'showSuccessToast' | 'showErrorToast') => {
-        this.setState({ [key]: true });
-        window.setTimeout(() => this.setState({ [key]: false }), 4000);
-    };
+  const dismiss = (
+    <button type="button" className="notice__close" onClick={() => setStatus('idle')} aria-label="Dismiss notification">&times;</button>
+  );
 
-    submitForm = (e: any) => {
-        e.preventDefault();
-        e.stopPropagation();
-        var form = e.currentTarget;
-        if (!form || form.checkValidity() === false) {
-            e.preventDefault();
-            return;
-        }
-        this.setState({ disableButton: true });
-
-        // Shared email service endpoint (replaces the Azure Function).
-        const apiUrl = (import.meta as any).env?.VITE_EMAIL_API_URL
-            || "https://us-central1-nichecloud-email-services.cloudfunctions.net/submitContactForm";
-        const siteKey = "6LcXrTouAAAAAKWnpo1YVjNfqtfmFPNBpy3OB6br";
-
-        const send = (botToken: string) => {
-            const request = {
-                formId: "portfolio-contact",
-                name: this.state?.name,
-                email: this.state?.email,
-                subject: this.state?.subject,
-                message: this.state?.message,
-                botToken: botToken,
-            };
-            axios.post(apiUrl, request, { headers: { 'Content-Type': 'application/json' } }).then(() => {
-                this.showToast('showSuccessToast');
-            }).catch(() => {
-                this.showToast('showErrorToast');
-            }).finally(() => {
-                this.setState({ disableButton: false });
-            });
-        };
-
-        const grecaptcha = (window as any).grecaptcha;
-        if (grecaptcha && grecaptcha.execute) {
-            grecaptcha.ready(() => {
-                grecaptcha.execute(siteKey, { action: 'submit' }).then((token: string) => {
-                    send(token);
-                }).catch(() => {
-                    send('');
-                });
-            });
-        } else {
-            send('');
-        }
-    }
-    render() {
-        return (
-            <div className="contact">
-                <div className="container">
-                    <section className="contact-section">
-                        <h1 className="section-title">Contact</h1>
-                        <p className="mb-4">If you'd like to reach me, send a message with the form below and I'll get back to you as soon as I can.
-                            <br></br><Link to="/schedule" id="schedule-link">You can also schedule time with me.</Link>
-                        </p>
-                        <form onSubmit={this.submitForm} className="contact-form">
-                            <div className="form-group form-group-name">
-                                <label htmlFor="name" className="sr-only">Your Name</label>
-                                <input type="text" name="name" id="name" className="form-control" placeholder="YOUR NAME" required value={this.state?.name} onChange={this.handleInputChange} />
-                            </div>
-                            <div className="form-group form-group-email">
-                                <label htmlFor="email" className="sr-only">Your Email</label>
-                                <input type="email" name="email" id="email" className="form-control" placeholder="YOUR EMAIL" required value={this.state?.email} onChange={this.handleInputChange} />
-                            </div>
-                            <div className="form-group form-group-subject">
-                                <label htmlFor="subject" className="sr-only">Subject</label>
-                                <input type="text" name="subject" id="subject" className="form-control" placeholder="SUBJECT" required value={this.state?.subject} onChange={this.handleInputChange} />
-                            </div>
-                            <div className="form-group">
-                                <label htmlFor="message" className="sr-only">Message</label>
-                                <textarea name="message" id="message" className="form-control" placeholder="MESSAGE" rows={5} required value={this.state?.message} onChange={this.handleInputChange}></textarea>
-                            </div>
-                            <button type="submit" className="btn btn-primary form-submit-btn" disabled={this.state.disableButton}><i className="fas fa-paper-plane mr-2"></i>SEND MESSAGE</button>
-                        </form>
-                    </section>
-                    {this.state.showErrorToast && (
-                        <div className="notice notice--error" role="alert">
-                            <span className="notice__icon" aria-hidden="true">!</span>
-                            <span>An error occurred sending your message</span>
-                            <button type="button" className="notice__close" onClick={() => this.setState({ showErrorToast: false })} aria-label="Dismiss notification">&times;</button>
-                        </div>
-                    )}
-                    {this.state.showSuccessToast && (
-                        <div className="notice notice--success" role="status">
-                            <span className="notice__icon" aria-hidden="true">&#10003;</span>
-                            <span>Message sent!</span>
-                            <button type="button" className="notice__close" onClick={() => this.setState({ showSuccessToast: false })} aria-label="Dismiss notification">&times;</button>
-                        </div>
-                    )}
-
-                    {/* <div className="calendly-inline-widget" data-url="https://calendly.com/scottlewis" ></div>
-                        <script type="text/javascript" src="https://assets.calendly.com/assets/external/widget.js" async></script> */}
-                </div>
+  return (
+    <div className="contact">
+      <div className="container">
+        <section className="contact-section">
+          <h1 className="section-title">Contact</h1>
+          <p className="mb-4">
+            Hiring, or have a question about my work? Send me a message and I&rsquo;ll get back to you
+            as soon as I can. If you&rsquo;d rather talk,{' '}
+            <Link to="/schedule" id="schedule-link">schedule a call or video meeting</Link>.
+          </p>
+          <form onSubmit={submit} className="contact-form">
+            <div className="form-group form-group-name">
+              <label htmlFor="name">Your name</label>
+              <input type="text" name="name" id="name" className="form-control" autoComplete="name" required value={form.name} onChange={handleChange} />
             </div>
-
-        );
-    }
-
+            <div className="form-group form-group-email">
+              <label htmlFor="email">Your email</label>
+              <input type="email" name="email" id="email" className="form-control" autoComplete="email" required value={form.email} onChange={handleChange} />
+            </div>
+            <div className="form-group form-group-subject">
+              <label htmlFor="subject">Subject</label>
+              <input type="text" name="subject" id="subject" className="form-control" required value={form.subject} onChange={handleChange} />
+            </div>
+            <div className="form-group">
+              <label htmlFor="message">Message</label>
+              <textarea name="message" id="message" className="form-control" rows={5} required value={form.message} onChange={handleChange} />
+            </div>
+            <button type="submit" className="btn btn-primary form-submit-btn" disabled={status === 'sending'}>
+              {status === 'sending' ? 'Sending…' : 'Send message'}
+            </button>
+          </form>
+        </section>
+        {status === 'error' && (
+          <div className="notice notice--error" role="alert">
+            <span className="notice__icon" aria-hidden="true">!</span>
+            <span>Your message could not be sent. Please try again, or reach me on LinkedIn.</span>
+            {dismiss}
+          </div>
+        )}
+        {status === 'sent' && (
+          <div className="notice notice--success" role="status">
+            <span className="notice__icon" aria-hidden="true">&#10003;</span>
+            <span>Message sent!</span>
+            {dismiss}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export default Contact;

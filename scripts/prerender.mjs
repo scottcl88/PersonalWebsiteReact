@@ -74,9 +74,11 @@ const template = fs.readFileSync(templatePath, 'utf8')
 // 1. Shared shell (home, and the fallback for unknown URLs): head only, keeps the summary noscript.
 fs.writeFileSync(templatePath, applyHead(template, '/'));
 
-// 2. One file per indexed route with its real, rendered content.
+// 2. One file per indexed route with its real, rendered content, plus 404.html (noindex)
+// for the host to serve on unknown URLs.
+const NOT_FOUND_ROUTE = '/404';
 const summary = [];
-for (const route of INDEXED_ROUTES) {
+for (const route of [...INDEXED_ROUTES, NOT_FOUND_ROUTE]) {
   let body = '';
   try {
     body = render(route);
@@ -91,9 +93,13 @@ for (const route of INDEXED_ROUTES) {
     /<noscript>\s*<main>[\s\S]*?<\/main>\s*<\/noscript>/,
     '<noscript><p>This site uses JavaScript for its interactive features. The page content is included above.</p></noscript>'
   );
-  const dir = path.join(buildDir, route.slice(1));
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'index.html'), html);
+  if (route === NOT_FOUND_ROUTE) {
+    fs.writeFileSync(path.join(buildDir, '404.html'), html);
+  } else {
+    const dir = path.join(buildDir, route.slice(1));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), html);
+  }
   const text = body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   summary.push({ route, title: getFullTitle(getPageMetadata(route)), bodyChars: text.length });
 }

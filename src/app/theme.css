@@ -1492,3 +1492,11 @@ a.cert-chip:hover {
   .facts { grid-template-columns: 1fr; gap: var(--space-1); }
   .facts dd { margin-bottom: var(--space-3); }
 }
+
+/* Contact form: visible labels */
+.contact-form label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}

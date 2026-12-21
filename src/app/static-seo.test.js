@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { INDEXED_ROUTES, getCanonicalUrl } from './seo';
 
 const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
 
@@ -9,7 +10,7 @@ test('static HTML gives non-JavaScript crawlers real content', () => {
   expect(noscript).toContain('Scott Lewis');
   expect(noscript).toContain('Durham, NC');
   expect(noscript).toContain('GitHub Copilot Business');
-  for (const href of ['/portfolio', '/ai', '/resume', '/about', '/contact']) {
+  for (const href of ['/portfolio', '/ai', '/resume', '/about', '/contact', '/schedule']) {
     expect(noscript).toContain('href="' + href + '"');
   }
   expect(noscript.length).toBeGreaterThan(1500);
@@ -47,4 +48,15 @@ test('Google Tag Manager is installed after the CSP and the CSP allows it', () =
   expect(directive('connect-src')).toContain('https://*.google-analytics.com');
   expect(directive('connect-src')).toContain('https://us-central1-nichecloud-email-services.cloudfunctions.net');
   expect(html.indexOf('Content-Security-Policy')).toBeLessThan(html.indexOf('googletagmanager.com/gtm.js'));
+});
+
+test('the sitemap lists every indexed page', () => {
+  const sitemap = fs.readFileSync(path.resolve(process.cwd(), 'public/sitemap.xml'), 'utf8');
+  const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
+  expect(listed).toEqual(['/', ...INDEXED_ROUTES].map((r) => getCanonicalUrl(r)).sort());
+});
+
+test('the page keeps query strings and fragments, and loads reCAPTCHA only on form pages', () => {
+  expect(html).not.toContain('replaceState');
+  expect(html).not.toContain('recaptcha/api.js');
 });

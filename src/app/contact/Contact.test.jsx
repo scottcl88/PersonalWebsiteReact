@@ -25,10 +25,10 @@ afterEach(() => {
 });
 
 function fillAndSubmit() {
-  fireEvent.change(screen.getByPlaceholderText('YOUR NAME'), { target: { name: 'name', value: 'Ada' } });
-  fireEvent.change(screen.getByPlaceholderText('YOUR EMAIL'), { target: { name: 'email', value: 'ada@example.com' } });
-  fireEvent.change(screen.getByPlaceholderText('SUBJECT'), { target: { name: 'subject', value: 'Hello' } });
-  fireEvent.change(screen.getByPlaceholderText('MESSAGE'), { target: { name: 'message', value: 'Hi Scott' } });
+  fireEvent.change(screen.getByLabelText('Your name'), { target: { name: 'name', value: 'Ada' } });
+  fireEvent.change(screen.getByLabelText('Your email'), { target: { name: 'email', value: 'ada@example.com' } });
+  fireEvent.change(screen.getByLabelText('Subject'), { target: { name: 'subject', value: 'Hello' } });
+  fireEvent.change(screen.getByLabelText('Message'), { target: { name: 'message', value: 'Hi Scott' } });
   fireEvent.submit(screen.getByRole('button', { name: /send message/i }).closest('form'));
 }
 
@@ -48,13 +48,15 @@ test('posts the form to the shared email service with formId and botToken', asyn
     botToken: 'test-token',
   });
   expect(await screen.findByText('Message sent!')).toBeInTheDocument();
+  expect(screen.getByLabelText('Message')).toHaveValue('');
 });
 
 test('a failed send shows the error toast and never claims success', async () => {
   axios.post.mockRejectedValue(new Error('network'));
   render(<MemoryRouter><Contact /></MemoryRouter>);
   fillAndSubmit();
-  expect(await screen.findByText('An error occurred sending your message')).toBeInTheDocument();
+  expect(await screen.findByText(/could not be sent/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Message')).toHaveValue('Hi Scott');
   expect(screen.queryByText('Message sent!')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /send message/i })).not.toBeDisabled();
 });
