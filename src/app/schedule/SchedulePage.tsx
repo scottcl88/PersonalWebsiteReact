@@ -39,8 +39,8 @@ type MeetingMethod = 'video' | 'scott_calls' | 'guest_calls'
 
 const MEETING_METHODS: { value: MeetingMethod; title: string; hint: string; needsPhone: boolean }[] = [
   { value: 'video', title: 'Video meeting', hint: 'A video link comes with your calendar invitation.', needsPhone: false },
-  { value: 'scott_calls', title: 'Phone call: I call you', hint: 'I’ll call you at the number you give below.', needsPhone: true },
-  { value: 'guest_calls', title: 'Phone call: you call me', hint: 'You call me at the scheduled time.', needsPhone: true },
+  { value: 'scott_calls', title: 'Scott will call me', hint: 'Scott calls you at the number you give below.', needsPhone: true },
+  { value: 'guest_calls', title: 'I will call Scott', hint: 'You call Scott at the scheduled time.', needsPhone: true },
 ]
 
 interface FormState {
@@ -141,6 +141,8 @@ export default function SchedulePage() {
   const [booking, setBooking] = useState<BookingResult | null>(null)
   const [bookedEmail, setBookedEmail] = useState('')
   const [bookedMethod, setBookedMethod] = useState('')
+  // Scott approves bookings by hand, so treat a type as needing approval unless it says otherwise.
+  const [bookedPending, setBookedPending] = useState(true)
 
   // Keep the card in view when the step changes (matters on phones, where it is tall).
   // Move focus to the new step's heading after the visitor moves between steps, so
@@ -159,6 +161,7 @@ export default function SchedulePage() {
     () => types.find((t) => t.url_slug === typeSlug) || null,
     [types, typeSlug]
   )
+  const needsApproval = selectedType?.approval_required !== false
 
   // Booking types
   useEffect(() => {
@@ -307,12 +310,13 @@ export default function SchedulePage() {
       })
       setBooking(result)
       setBookedEmail(email)
+      setBookedPending(needsApproval)
       const m = MEETING_METHODS.find((x) => x.value === form.method)
       setBookedMethod(
         m?.value === 'scott_calls'
-          ? `I'll call you at ${form.phone.trim()}.`
+          ? `Scott will call you at ${form.phone.trim()}.`
           : m?.value === 'guest_calls'
-            ? 'You’ll call me at the scheduled time.'
+            ? 'You’ll call Scott at the scheduled time.'
             : ''
       )
       setStep('done')
@@ -333,7 +337,10 @@ export default function SchedulePage() {
         setSelectedSlot(null)
         setStep('time')
         setSlotsReload((n) => n + 1)
-      } else if (apiErr.status === 422) {
+      } else if (
+        apiErr.status === 422 &&
+        Object.keys(errs).every((k) => ['name', 'email', 'meeting_method', 'phone', 'notes', 'timezone'].includes(k))
+      ) {
         setFieldErrors(errs)
         // Errors with no field on the form (such as the time zone) go in the summary.
         const inline = new Set(['name', 'email', 'meeting_method', 'phone', 'notes'])
@@ -342,7 +349,13 @@ export default function SchedulePage() {
           .map(([k, v]) => (k === 'timezone' ? 'Time zone: ' + v : v))
         setSubmitError([apiErr.message || 'Please check the highlighted fields.', ...other].join(' '))
       } else {
-        setSubmitError(apiErr.message || 'Your booking could not be completed. Please try again.')
+        // A server-side problem (or an error about something not on this form)
+        // can't be fixed by the visitor, so offer the TidyCal page instead.
+        setSubmitError(
+          apiErr.status === 422
+            ? 'Your request could not be sent from this page.'
+            : apiErr.message || 'Your request could not be sent. Please try again.'
+        )
         setSubmitFailed(true)
       }
     } finally {
@@ -366,8 +379,8 @@ export default function SchedulePage() {
         <span className="eyebrow">Schedule</span>
         <h1 className="section-heading">Schedule time with me</h1>
         <p className="lead">
-          Pick a meeting length and choose a time that fits your day. Your booking is confirmed
-          instantly on my calendar.
+          Pick a meeting length and choose a time that fits your day. Your request reaches me
+          instantly, and I confirm it by email once I&rsquo;ve checked my schedule.
         </p>
         <p className="muted schedule-contact-note">
           Prefer to write first? <Link to="/contact">Send me a message</Link> instead.
@@ -714,7 +727,7 @@ export default function SchedulePage() {
                         className="btn btn-primary"
                         disabled={submitting}
                       >
-                        {submitting ? 'Booking…' : 'Confirm booking'}
+                        {submitting ? 'Sending…' : needsApproval ? 'Send request' : 'Confirm booking'}
                       </button>
                     </div>
                   </form>
@@ -726,14 +739,20 @@ export default function SchedulePage() {
                       &#10003;
                     </span>
                     <h3 className="schedule-step-title" tabIndex={-1} data-step-heading>
-                      You&rsquo;re booked
+                      {bookedPending ? 'Request sent' : <>You&rsquo;re booked</>}
                     </h3>
                     <p>
                       <strong>{booking.booking_type.title}</strong>
                       <br />
                       {formatDateTime(booking.starts_at, timeZone)} ({timeZoneLabel(timeZone)})
                     </p>
-                    <p className="muted">A calendar invitation is on its way to {bookedEmail}.</p>
+                    {bookedPending ? (
+                      <p className="muted">
+                        Scott has your request now. Once Scott confirms it, a calendar invitation goes to {bookedEmail}.
+                      </p>
+                    ) : (
+                      <p className="muted">A calendar invitation is on its way to {bookedEmail}.</p>
+                    )}
                     {bookedMethod && <p>{bookedMethod}</p>}
                     {booking.meeting_url && /^https:\/\//.test(booking.meeting_url) && (
                       <p>

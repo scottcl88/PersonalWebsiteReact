@@ -14,6 +14,8 @@ export interface BookingType {
   duration_minutes: number;
   url_slug: string;
   latest_availability_days?: number | null;
+  /** The booking stays pending until Scott approves it in TidyCal. */
+  approval_required?: boolean;
 }
 
 export interface Timeslot {

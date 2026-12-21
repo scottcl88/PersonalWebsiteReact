@@ -36,8 +36,8 @@ const VIDEO_RE = /video|zoom|\bmeet\b|online|google|teams/i;
 // How the guest wants to meet. The page offers exactly these.
 const MEETING_METHODS = {
   video: { label: 'Video meeting', needsPhone: false, option: VIDEO_RE },
-  scott_calls: { label: 'Phone call: Scott calls the guest', needsPhone: true, option: /phone|call/i },
-  guest_calls: { label: 'Phone call: guest calls Scott', needsPhone: true, option: /phone|call/i },
+  scott_calls: { label: 'Phone call: Scott will call me', needsPhone: true, option: /phone|call/i },
+  guest_calls: { label: 'Phone call: I will call Scott', needsPhone: true, option: /phone|call/i },
 };
 const hasMethod = (m) => typeof m === 'string' && Object.prototype.hasOwnProperty.call(MEETING_METHODS, m);
 
@@ -144,6 +144,7 @@ function createHandler(options = {}) {
           duration_minutes: t.duration_minutes,
           url_slug: t.url_slug,
           latest_availability_days: t.latest_availability_days ?? null,
+          approval_required: !!t.approval_required,
         }))
         .sort((a, b) => (a.duration_minutes || 0) - (b.duration_minutes || 0) || String(a.title).localeCompare(String(b.title)));
     });
@@ -298,11 +299,17 @@ function createHandler(options = {}) {
       return [409, { message: 'That time was just taken. Please pick another time.' }];
     }
     if (r.status === 422) {
-      if (r.body && r.body.errors && r.body.errors.starts_at) invalidateSlots();
-      return [422, {
-        message: (r.body && r.body.message) || 'Please check the highlighted fields.',
-        errors: (r.body && r.body.errors) || {},
-      }];
+      const upstream = (r.body && r.body.errors) || {};
+      if (upstream.starts_at) invalidateSlots();
+      // Only pass on errors the guest can fix on the form; anything else (such
+      // as a booking question) is a setup problem, so send them to TidyCal.
+      const fixable = ['starts_at', 'name', 'email', 'timezone'];
+      const keys = Object.keys(upstream);
+      if (keys.length && keys.every((k) => fixable.includes(k))) {
+        return [422, { message: (r.body && r.body.message) || 'Please check the highlighted fields.', errors: upstream }];
+      }
+      console.error('schedule-api: TidyCal rejected a booking for type ' + type.id + ': ' + keys.join(', '));
+      return [503, { message: 'This meeting type can’t be booked here right now. Please book it on TidyCal instead.' }];
     }
     if (!r.ok) throw upstreamError(r);
 

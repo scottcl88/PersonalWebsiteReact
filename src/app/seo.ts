@@ -72,7 +72,7 @@ export function getPageMetadata(pathname: string): PageMetadata {
     case '/schedule':
       return {
         title: 'Schedule with Me - Custom Calendar',
-        description: 'View Scott Lewis\' custom schedule and calendar availability. Book time directly through an integrated booking system.',
+        description: 'See Scott Lewis\' availability and request a call or video meeting. Requests arrive instantly and are confirmed by email.',
         keywords: 'Scott Lewis schedule, book appointment, calendar, availability, schedule with me',
         image: '/og/schedule.png',
         imageAlt: 'Scott Lewis schedule: custom calendar and availability',

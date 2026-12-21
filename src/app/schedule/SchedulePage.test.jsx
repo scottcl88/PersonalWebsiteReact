@@ -61,12 +61,12 @@ test('books a time end to end', async () => {
 
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada Lovelace' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
-  fireEvent.click(screen.getByLabelText(/Phone call: I call you/));
+  fireEvent.click(screen.getByLabelText(/Scott will call me/));
   fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '+1 919 555 0100' } });
   fireEvent.change(screen.getByLabelText(/What would you like to talk about/), { target: { value: 'Engines' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
 
-  expect(await screen.findByText(/You’re booked/)).toBeInTheDocument();
+  expect(await screen.findByText('Request sent')).toBeInTheDocument();
   expect(bookingBody).toMatchObject({
     name: 'Ada Lovelace',
     email: 'ada@example.com',
@@ -83,6 +83,25 @@ test('falls back to the TidyCal page when the API is unavailable', async () => {
   await waitFor(() => expect(screen.getByRole('link', { name: 'Book on TidyCal instead' })).toBeInTheDocument());
 });
 
+test('an error about something not on the form offers TidyCal instead of blaming the fields', async () => {
+  const base = global.fetch;
+  global.fetch = vi.fn((url, init) =>
+    url.includes('/bookings')
+      ? respond(422, { message: 'Please check the highlighted fields.', errors: { question_9: ['This question is required.'] } })
+      : base(url, init)
+  );
+  render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: /30 Minute Meeting/ }));
+  fireEvent.click((await screen.findAllByRole('button', { name: /^\d{1,2}:\d{2}/ }))[0]);
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
+  fireEvent.click(screen.getByLabelText(/Video meeting/));
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  expect(await screen.findByText(/could not be sent from this page/)).toBeInTheDocument();
+  expect(screen.queryByText(/highlighted fields/)).not.toBeInTheDocument();
+  expect(screen.getAllByRole('link', { name: 'Book on TidyCal instead' }).length).toBeGreaterThan(0);
+});
+
 test('a time that passed while filling the form sends the visitor back to pick another', async () => {
   const base = global.fetch;
   global.fetch = vi.fn((url, init) =>
@@ -96,7 +115,7 @@ test('a time that passed while filling the form sends the visitor back to pick a
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
   fireEvent.click(screen.getByLabelText(/Video meeting/));
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
   expect(await screen.findByText('That time is no longer available. Please pick another time.')).toBeInTheDocument();
 });
 
@@ -106,13 +125,13 @@ test('checks the form before sending: method required, phone required for calls'
   fireEvent.click((await screen.findAllByRole('button', { name: /^\d{1,2}:\d{2}/ }))[0]);
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'not-an-email' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
   expect(await screen.findByText('Please enter a valid email address.')).toBeInTheDocument();
   expect(screen.getByText('Please choose how you would like to meet.')).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
-  fireEvent.click(screen.getByLabelText(/Phone call: you call me/));
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  fireEvent.click(screen.getByLabelText(/I will call Scott/));
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
   expect(await screen.findByText('Please enter a phone number for the call.')).toBeInTheDocument();
   expect(screen.getByLabelText('Phone number')).toHaveAttribute('aria-invalid', 'true');
   expect(bookingBody).toBeUndefined();

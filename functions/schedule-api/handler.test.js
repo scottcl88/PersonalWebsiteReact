@@ -147,7 +147,7 @@ describe('schedule-api', () => {
     expect(r.status).toBe(201);
     expect(sent).toEqual({
       starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'America/New_York',
-      booking_questions: [{ booking_type_question_id: 9, answer: 'Meeting: Phone call: Scott calls the guest\nPhone: +1 (919) 555-0100\nNotes: Hi' }],
+      booking_questions: [{ booking_type_question_id: 9, answer: 'Meeting: Phone call: Scott will call me\nPhone: +1 (919) 555-0100\nNotes: Hi' }],
     });
     expect(r.payload.data.meeting_url).toBe('https://meet.example/x');
     expect(r.payload.data.contact).toBeUndefined();
@@ -161,6 +161,25 @@ describe('schedule-api', () => {
     expect(r.status).toBe(422);
     expect(Object.keys(r.payload.errors).sort()).toEqual(['email', 'meeting_method', 'name', 'starts_at', 'timezone']);
     expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
+  });
+
+  test('a TidyCal error the guest cannot fix becomes the TidyCal fallback', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { handler } = setup({
+      '/booking-types/1/bookings': () => json(422, { message: 'Invalid', errors: { 'booking_questions.0.answer': ['required'] } }),
+    });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', meeting_method: 'video' } });
+    expect(r.status).toBe(503);
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  test('passes on whether a meeting type needs approval', async () => {
+    const { handler } = setup({
+      '/booking-types?page=': () => json(200, { next_page_url: null, data: [{ ...TYPES[0], approval_required: true }] }),
+    });
+    const r = await call(handler, { path: '/booking-types' });
+    expect(r.payload.data[0].approval_required).toBe(true);
   });
 
   test('maps a taken slot to 409', async () => {
@@ -367,7 +386,7 @@ describe('answerQuestions', () => {
     expect(out).toEqual([
       { booking_type_question_id: 1, answer: 'Phone call' },
       { booking_type_question_id: 2, answer: '919-555-0100' },
-      { booking_type_question_id: 3, answer: 'Meeting: Phone call: Scott calls the guest\nNotes: Agenda' },
+      { booking_type_question_id: 3, answer: 'Meeting: Phone call: Scott will call me\nNotes: Agenda' },
     ]);
     const v = answerQuestions([{ id: 1, question: 'How would you like to meet?', question_answers: ['Phone call', 'Zoom'] }], video, '', '');
     expect(v).toEqual([{ booking_type_question_id: 1, answer: 'Zoom' }]);
