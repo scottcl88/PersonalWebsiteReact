@@ -66,8 +66,11 @@ function validate(form: FormState): Record<string, string> {
   if (!EMAIL_RE.test(form.email.trim())) errs.email = 'Please enter a valid email address.'
   const method = MEETING_METHODS.find((m) => m.value === form.method)
   if (!method) errs.meeting_method = 'Please choose how you would like to meet.'
-  if (method?.needsPhone && !form.phone.trim()) errs.phone = 'Please enter a phone number for the call.'
-  else if (form.phone.trim() && !validPhone(form.phone.trim())) errs.phone = 'Please enter a valid phone number.'
+  // The phone field is only shown for call options, so only check it then.
+  if (method?.needsPhone) {
+    if (!form.phone.trim()) errs.phone = 'Please enter a phone number for the call.'
+    else if (!validPhone(form.phone.trim())) errs.phone = 'Please enter a valid phone number.'
+  }
   return errs
 }
 
@@ -298,7 +301,7 @@ export default function SchedulePage() {
         email,
         timezone: timeZone,
         meeting_method: form.method as MeetingMethod,
-        phone: form.phone.trim() || undefined,
+        phone: MEETING_METHODS.find((m) => m.value === form.method)?.needsPhone ? form.phone.trim() : undefined,
         notes: form.notes.trim() || undefined,
         recaptcha_token: token,
       })

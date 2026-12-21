@@ -275,6 +275,18 @@ describe('schedule-api', () => {
     expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
   });
 
+  test('a phone number sent with a video booking is ignored', async () => {
+    const { handler, calls } = setup();
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: {
+      starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC',
+      meeting_method: 'video', phone: 'not a number', recaptcha_token: 't',
+    } });
+    expect(r.payload.errors && r.payload.errors.phone).toBeFalsy();
+    const booking = calls.find((c) => c.url.includes('/bookings'));
+    expect(booking).toBeTruthy();
+    expect(String(booking.init.body)).not.toContain('not a number');
+  });
+
   test('lists booking types shortest first with plain-text descriptions', async () => {
     const { handler } = setup({
       '/booking-types?page=': () => json(200, { next_page_url: null, data: [

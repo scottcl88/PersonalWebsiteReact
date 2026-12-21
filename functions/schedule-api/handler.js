@@ -251,14 +251,13 @@ function createHandler(options = {}) {
     if (!startsAt || startsAt.getTime() <= now()) errors.starts_at = ['Please choose a time in the future.'];
 
     const method = MEETING_METHODS[body.meeting_method] ? body.meeting_method : '';
-    const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+    // Only call options use a phone number; ignore one sent with a video booking.
+    const phone = method && MEETING_METHODS[method].needsPhone && typeof body.phone === 'string' ? body.phone.trim() : '';
     const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 2000) : '';
     if (!method) errors.meeting_method = ['Please choose how you would like to meet.'];
     if (method && MEETING_METHODS[method].needsPhone) {
       if (!phone) errors.phone = ['Please enter a phone number for the call.'];
       else if (!isValidPhone(phone)) errors.phone = ['Please enter a valid phone number.'];
-    } else if (phone && !isValidPhone(phone)) {
-      errors.phone = ['Please enter a valid phone number.'];
     }
 
     const questions = await loadQuestions(type.id);
