@@ -189,10 +189,14 @@ describe('schedule-api', () => {
         { ...TYPES[0], id: 12, title: '30 Minute Video Meeting', url_slug: 'v30' },
         { ...TYPES[0], id: 13, title: 'Chat', url_slug: 'chat', locations: [{ type: 'google_meet' }] },
         { ...TYPES[0], id: 14, title: '15 Minute Meeting', url_slug: 'm15' },
+        // A known location beats an old name.
+        { ...TYPES[0], id: 15, title: 'Phone Call', url_slug: 'phone-call', locations: [{ type: 'google_meet' }] },
       ] }),
     });
     const r = await call(handler, { path: '/booking-types' });
-    expect(Object.fromEntries(r.payload.data.map((t) => [t.id, t.kind]))).toEqual({ 11: 'phone', 12: 'video', 13: 'video', 14: null });
+    expect(Object.fromEntries(r.payload.data.map((t) => [t.id, t.kind]))).toEqual({ 11: 'phone', 12: 'video', 13: 'video', 14: null, 15: 'video' });
+    // Approval is unknown (null) unless TidyCal says true or false.
+    expect(r.payload.data[0].approval_required).toBeNull();
   });
 
   test('a video type books as video and a phone type needs who calls', async () => {

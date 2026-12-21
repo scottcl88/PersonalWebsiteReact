@@ -15,7 +15,7 @@ export interface BookingType {
   url_slug: string;
   latest_availability_days?: number | null;
   /** The booking stays pending until Scott approves it in TidyCal. */
-  approval_required?: boolean;
+  approval_required?: boolean | null;
   /** Phone call or video meeting, worked out by the proxy from TidyCal's data; null when unknown. */
   kind?: 'phone' | 'video' | null;
 }

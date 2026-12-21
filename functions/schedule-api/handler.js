@@ -52,11 +52,15 @@ function meetingKind(t) {
   const loc = [t.location, t.location_type, ...(Array.isArray(t.locations) ? t.locations : [])]
     .map((l) => (l && typeof l === 'object' ? [l.type, l.kind, l.name, l.label].join(' ') : String(l || '')))
     .join(' ');
-  const text = [loc, t.title, t.url_slug].join(' ');
-  const phone = /phone|\bcall\b/i.test(text) && !VIDEO_RE.test(text.replace(/video call/gi, 'video'));
+  // A recognised location wins over how the type is named.
+  return kindFromText(loc) || kindFromText([t.title, t.url_slug].join(' '));
+}
+
+function kindFromText(text) {
   const video = VIDEO_RE.test(text);
+  const phone = /phone|\bcall\b/i.test(text.replace(/video call/gi, 'video'));
+  if (video && !phone) return 'video';
   if (phone && !video) return 'phone';
-  if (video && !/phone/i.test(text)) return 'video';
   return null;
 }
 
@@ -165,7 +169,8 @@ function createHandler(options = {}) {
           duration_minutes: t.duration_minutes,
           url_slug: t.url_slug,
           latest_availability_days: t.latest_availability_days ?? null,
-          approval_required: !!t.approval_required,
+          // Unknown stays null so the page assumes approval; only an explicit false means instant.
+          approval_required: typeof t.approval_required === 'boolean' ? t.approval_required : null,
           kind: meetingKind(t),
         }))
         .sort((a, b) => (a.duration_minutes || 0) - (b.duration_minutes || 0) || String(a.title).localeCompare(String(b.title)));
