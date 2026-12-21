@@ -36,8 +36,15 @@ const VIDEO_RE = /video|zoom|\bmeet\b|online|google|teams/i;
 // How the guest wants to meet. The page offers exactly these.
 const MEETING_METHODS = {
   video: { label: 'Video meeting', needsPhone: false, option: VIDEO_RE },
-  scott_calls: { label: 'Phone call: Scott will call me', needsPhone: true, option: /phone|call/i },
-  guest_calls: { label: 'Phone call: I will call Scott', needsPhone: true, option: /phone|call/i },
+  // `caller` spots an option that names who calls, so the two are never mixed up.
+  scott_calls: {
+    label: 'Phone call: Scott will call me', needsPhone: true, option: /phone|call/i,
+    caller: /scott (will )?calls?\b(?! scott)|host (will )?calls?|calls? me\b|(we|i)('ll| will) call you/i,
+  },
+  guest_calls: {
+    label: 'Phone call: I will call Scott', needsPhone: true, option: /phone|call/i,
+    caller: /calls? scott|(guest|attendee|you)( will)? calls?|calls? (the )?host|(i|i'll|i will) call\b(?! you)/i,
+  },
 };
 // Which methods each kind of meeting type allows.
 const KIND_METHODS = {
@@ -454,7 +461,7 @@ function answerQuestions(questions, method, phone, notes) {
         // A call option must not be a video one ("Video call"), and an option
         // can't say who calls whom, so call methods also keep their full label
         // for the free-text answer below.
-        const match = options.find((o) => method.option.test(String(o)) && (!method.needsPhone || !VIDEO_RE.test(String(o))));
+        const match = pickOption(options, method);
         if (match) {
           answers.set(q.id, String(match));
           methodPlaced = !method.needsPhone;
@@ -500,6 +507,19 @@ function answerQuestions(questions, method, phone, notes) {
     }
   }
   return Array.from(answers, ([id, answer]) => ({ booking_type_question_id: id, answer }));
+}
+
+// The option for a method: a call never picks a video option, and when options
+// say who calls, only the one naming the chosen caller is used. Anything
+// ambiguous returns undefined rather than a guess.
+function pickOption(options, method) {
+  const fits = options.map(String).filter((o) => method.option.test(o) && (!method.needsPhone || !VIDEO_RE.test(o)));
+  if (!method.needsPhone) return fits[0];
+  const named = fits.filter((o) => method.caller.test(o));
+  if (named.length) return named[0];
+  const others = Object.values(MEETING_METHODS).filter((m) => m !== method && m.caller);
+  const generic = fits.filter((o) => !others.some((m) => m.caller.test(o)));
+  return generic.length === 1 ? generic[0] : undefined;
 }
 
 function isValidPhone(value) {

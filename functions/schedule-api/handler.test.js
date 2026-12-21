@@ -427,6 +427,17 @@ describe('answerQuestions', () => {
     const v = answerQuestions([{ id: 1, question: 'How would you like to meet?', question_answers: ['Phone call', 'Zoom'] }], video, '', '');
     expect(v).toEqual([{ booking_type_question_id: 1, answer: 'Zoom' }]);
   });
+  test('picks the option naming the chosen caller, and never the other one', () => {
+    const { answerQuestions, MEETING_METHODS: M } = require('./handler.js');
+    const q = { id: 1, question: 'How should we meet?', question_answers: ['Scott will call me', 'I will call Scott'] };
+    const notes = { id: 2, question: 'Notes', question_answers: [] };
+    expect(answerQuestions([q, notes], M.guest_calls, '919-555-0100', '')[0]).toEqual({ booking_type_question_id: 1, answer: 'I will call Scott' });
+    expect(answerQuestions([q, notes], M.scott_calls, '919-555-0100', '')[0]).toEqual({ booking_type_question_id: 1, answer: 'Scott will call me' });
+    // Only the other caller's option on offer: leave it unanswered rather than contradict the guest.
+    const onlyScott = { id: 1, question: 'How should we meet?', question_answers: ['Scott will call me', 'Video'] };
+    const out = answerQuestions([onlyScott, notes], M.guest_calls, '919-555-0100', '');
+    expect(out.find((a) => a.booking_type_question_id === 1)).toBeUndefined();
+  });
   test('never picks a video option for a phone call', () => {
     const { answerQuestions } = require('./handler.js');
     const out = answerQuestions([
