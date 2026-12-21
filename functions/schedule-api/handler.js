@@ -430,6 +430,18 @@ function answerQuestions(questions, method, phone, notes) {
       console.warn('schedule-api: booking type has no free-text question; meeting details were not sent');
     }
   }
+  // TidyCal rejects a booking that leaves a required question blank, and the
+  // guest has no field for it, so fill any that are still unanswered.
+  for (const q of questions) {
+    if (!q.required || answers.has(q.id)) continue;
+    const options = Array.isArray(q.question_answers) ? q.question_answers : [];
+    if (options.length) {
+      console.warn('schedule-api: required question ' + q.id + ' has no matching option; using the first one');
+      answers.set(q.id, String(options[0]));
+    } else {
+      answers.set(q.id, 'Meeting: ' + method.label + (phone ? '\nPhone: ' + phone : ''));
+    }
+  }
   return Array.from(answers, ([id, answer]) => ({ booking_type_question_id: id, answer }));
 }
 

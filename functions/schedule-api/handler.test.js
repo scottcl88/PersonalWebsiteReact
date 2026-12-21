@@ -297,6 +297,22 @@ describe('schedule-api', () => {
 describe('answerQuestions', () => {
   const video = { label: 'Video meeting', needsPhone: false, option: /video|zoom|meet|online|google|teams/i };
   const call_ = { label: 'Phone call: Scott calls the guest', needsPhone: true, option: /phone|call/i };
+  test('answers required questions the guest has no field for', () => {
+    const { answerQuestions } = require('./handler.js');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const out = answerQuestions([
+      { id: 1, question: 'Company size', required: true, question_answers: ['1-10', '11-50'] },
+      { id: 2, question: 'Agenda', required: true, question_answers: [] },
+      { id: 3, question: 'Referral', required: true, question_answers: [] },
+    ], video, '', '');
+    expect(out).toEqual([
+      { booking_type_question_id: 2, answer: 'Meeting: Video meeting' },
+      { booking_type_question_id: 1, answer: '1-10' },
+      { booking_type_question_id: 3, answer: 'Meeting: Video meeting' },
+    ]);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
   test('fills matching phone, method and notes questions', async () => {
     const { answerQuestions } = require('./handler.js');
     const out = answerQuestions([
