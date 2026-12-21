@@ -39,9 +39,29 @@ type MeetingMethod = 'video' | 'scott_calls' | 'guest_calls'
 
 const MEETING_METHODS: { value: MeetingMethod; title: string; hint: string; needsPhone: boolean }[] = [
   { value: 'video', title: 'Video meeting', hint: 'A video link comes with your calendar invitation.', needsPhone: false },
-  { value: 'scott_calls', title: 'Phone call: I call you', hint: 'I’ll call you at the number you give below.', needsPhone: true },
-  { value: 'guest_calls', title: 'Phone call: you call me', hint: 'You call me at the scheduled time.', needsPhone: true },
+  { value: 'scott_calls', title: 'Scott will call me', hint: 'Scott calls you at the number you give below.', needsPhone: true },
+  { value: 'guest_calls', title: 'I will call Scott', hint: 'You call Scott at the scheduled time.', needsPhone: true },
 ]
+
+type Kind = 'phone' | 'video' | 'other'
+
+// The first choice on the page. Which kinds show, and their lengths, come from
+// the TidyCal meeting types the API returns.
+const KINDS: { value: Kind; title: string; hint: string }[] = [
+  { value: 'phone', title: 'Phone call', hint: 'Scott calls you, or you call Scott.' },
+  { value: 'video', title: 'Video meeting', hint: 'Meet over a video link.' },
+  { value: 'other', title: 'Other meeting', hint: '' },
+]
+
+const kindOf = (t: BookingType): Kind => (t.kind === 'phone' || t.kind === 'video' ? t.kind : 'other')
+
+/** The ways to meet a meeting type allows: a video type is always video, a phone type asks who calls. */
+function methodsFor(type: BookingType | null) {
+  const kind = type ? kindOf(type) : 'other'
+  if (kind === 'video') return MEETING_METHODS.filter((m) => m.value === 'video')
+  if (kind === 'phone') return MEETING_METHODS.filter((m) => m.needsPhone)
+  return MEETING_METHODS
+}
 
 interface FormState {
   name: string
@@ -60,12 +80,14 @@ function validPhone(value: string): boolean {
 }
 
 /** Client-side checks, matching the proxy's rules, so mistakes show before sending. */
-function validate(form: FormState): Record<string, string> {
+function validate(form: FormState, allowed = MEETING_METHODS): Record<string, string> {
   const errs: Record<string, string> = {}
   if (!form.name.trim()) errs.name = 'Please enter your name.'
   if (!EMAIL_RE.test(form.email.trim())) errs.email = 'Please enter a valid email address.'
-  const method = MEETING_METHODS.find((m) => m.value === form.method)
-  if (!method) errs.meeting_method = 'Please choose how you would like to meet.'
+  const method = allowed.find((m) => m.value === form.method)
+  if (!method) errs.meeting_method = allowed.every((m) => m.needsPhone)
+    ? 'Please choose who calls.'
+    : 'Please choose how you would like to meet.'
   // The phone field is only shown for call options, so only check it then.
   if (method?.needsPhone) {
     if (!form.phone.trim()) errs.phone = 'Please enter a phone number for the call.'
@@ -110,6 +132,7 @@ function Fallback({ message }: { message: string }) {
 export default function SchedulePage() {
   // Kept in component state, not the URL: index.html strips query strings on load.
   const [typeSlug, setTypeSlug] = useState<string | null>(null)
+  const [kind, setKind] = useState<Kind | null>(null)
 
   const [types, setTypes] = useState<BookingType[]>([])
   const [typesState, setTypesState] = useState<Load>('loading')
@@ -141,6 +164,8 @@ export default function SchedulePage() {
   const [booking, setBooking] = useState<BookingResult | null>(null)
   const [bookedEmail, setBookedEmail] = useState('')
   const [bookedMethod, setBookedMethod] = useState('')
+  // Scott approves bookings by hand, so treat a type as needing approval unless it says otherwise.
+  const [bookedPending, setBookedPending] = useState(true)
 
   // Keep the card in view when the step changes (matters on phones, where it is tall).
   // Move focus to the new step's heading after the visitor moves between steps, so
@@ -159,6 +184,12 @@ export default function SchedulePage() {
     () => types.find((t) => t.url_slug === typeSlug) || null,
     [types, typeSlug]
   )
+  const needsApproval = selectedType?.approval_required !== false
+  const methods = useMemo(() => methodsFor(selectedType), [selectedType])
+  const kinds = useMemo(() => KINDS.filter((k) => types.some((t) => kindOf(t) === k.value)), [types])
+  // With only one kind of meeting there is nothing to choose.
+  const shownKind = kinds.length === 1 ? kinds[0].value : kind
+  const lengths = useMemo(() => types.filter((t) => kindOf(t) === shownKind), [types, shownKind])
 
   // Booking types
   useEffect(() => {
@@ -193,6 +224,12 @@ export default function SchedulePage() {
     setNotice('')
     setSubmitError('')
     setFieldErrors({})
+    // A video type needs no choice; otherwise keep a choice that still applies.
+    const allowed = methodsFor(selectedType)
+    setForm((f) => ({
+      ...f,
+      method: allowed.length === 1 ? allowed[0].value : allowed.some((m) => m.value === f.method) ? f.method : '',
+    }))
     setMonth(yearMonthOf(dateKey(new Date(), timeZone)))
     autoAdvance.current = AUTO_ADVANCE_MONTHS
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -282,14 +319,14 @@ export default function SchedulePage() {
     e.preventDefault()
     if (!selectedType || !selectedSlot || submitting) return
     const email = form.email.trim()
-    const errs = validate(form)
+    const errs = validate(form, methods)
     setSubmitError('')
     setSubmitFailed(false)
     setFieldErrors(errs)
     if (Object.keys(errs).length) {
       setSubmitError('Please check the highlighted fields.')
       const first = Object.keys(errs)[0]
-      document.getElementById(first === 'meeting_method' ? 'schedule-method-video' : 'schedule-' + first)?.focus()
+      document.getElementById(first === 'meeting_method' ? 'schedule-method-' + methods[0].value : 'schedule-' + first)?.focus()
       return
     }
     setSubmitting(true)
@@ -307,12 +344,13 @@ export default function SchedulePage() {
       })
       setBooking(result)
       setBookedEmail(email)
+      setBookedPending(needsApproval)
       const m = MEETING_METHODS.find((x) => x.value === form.method)
       setBookedMethod(
         m?.value === 'scott_calls'
-          ? `I'll call you at ${form.phone.trim()}.`
+          ? `Scott will call you at ${form.phone.trim()}.`
           : m?.value === 'guest_calls'
-            ? 'You’ll call me at the scheduled time.'
+            ? 'You’ll call Scott at the scheduled time.'
             : ''
       )
       setStep('done')
@@ -333,7 +371,10 @@ export default function SchedulePage() {
         setSelectedSlot(null)
         setStep('time')
         setSlotsReload((n) => n + 1)
-      } else if (apiErr.status === 422) {
+      } else if (
+        apiErr.status === 422 &&
+        Object.keys(errs).every((k) => ['name', 'email', 'meeting_method', 'phone', 'notes', 'timezone'].includes(k))
+      ) {
         setFieldErrors(errs)
         // Errors with no field on the form (such as the time zone) go in the summary.
         const inline = new Set(['name', 'email', 'meeting_method', 'phone', 'notes'])
@@ -342,7 +383,13 @@ export default function SchedulePage() {
           .map(([k, v]) => (k === 'timezone' ? 'Time zone: ' + v : v))
         setSubmitError([apiErr.message || 'Please check the highlighted fields.', ...other].join(' '))
       } else {
-        setSubmitError(apiErr.message || 'Your booking could not be completed. Please try again.')
+        // A server-side problem (or an error about something not on this form)
+        // can't be fixed by the visitor, so offer the TidyCal page instead.
+        setSubmitError(
+          apiErr.status === 422
+            ? 'Your request could not be sent from this page.'
+            : apiErr.message || 'Your request could not be sent. Please try again.'
+        )
         setSubmitFailed(true)
       }
     } finally {
@@ -366,8 +413,8 @@ export default function SchedulePage() {
         <span className="eyebrow">Schedule</span>
         <h1 className="section-heading">Schedule time with me</h1>
         <p className="lead">
-          Pick a meeting length and choose a time that fits your day. Your booking is confirmed
-          instantly on my calendar.
+          Choose a phone call or video meeting and a time that fits your day. Your request reaches me
+          instantly, and I confirm it by email once I&rsquo;ve checked my schedule.
         </p>
         <p className="muted schedule-contact-note">
           Prefer to write first? <Link to="/contact">Send me a message</Link> instead.
@@ -386,24 +433,63 @@ export default function SchedulePage() {
 
           {typesState === 'ready' && !selectedType && (
             <div className="schedule-types">
-              <h2 className="schedule-step-title" tabIndex={-1} data-step-heading>
-                Choose a meeting length
-              </h2>
               {types.length === 0 ? (
-                <Fallback message="There are no meeting types to book right now." />
+                <>
+                  <h2 className="schedule-step-title" tabIndex={-1} data-step-heading>
+                    Choose a meeting
+                  </h2>
+                  <Fallback message="There are no meeting types to book right now." />
+                </>
               ) : (
-                <ul className="schedule-type-list">
-                  {types.map((t) => (
-                    <li key={t.id}>
-                      <button type="button" className="schedule-type" onClick={() => chooseType(t)}>
-                        <span className="schedule-type__duration">{formatDuration(t.duration_minutes)}</span>
-                        <span className="schedule-type__title">{t.title}</span>
-                        {t.description && <span className="schedule-type__desc muted">{t.description}</span>}
-                        <span className="schedule-type__arrow" aria-hidden="true">&rarr;</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  {kinds.length > 1 && (
+                    <fieldset className="schedule-methods schedule-kinds">
+                      <legend className="schedule-step-title" tabIndex={-1} data-step-heading>
+                        How would you like to meet?
+                      </legend>
+                      {kinds.map((k) => (
+                        <label key={k.value} className={'schedule-method' + (shownKind === k.value ? ' is-selected' : '')}>
+                          <input
+                            type="radio"
+                            name="meeting_kind"
+                            value={k.value}
+                            checked={shownKind === k.value}
+                            onChange={() => setKind(k.value)}
+                          />
+                          <span className="schedule-method__text">
+                            <span className="schedule-method__title">{k.title}</span>
+                            {k.hint && <span className="schedule-method__hint muted">{k.hint}</span>}
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
+                  {shownKind && (
+                    <div className="schedule-lengths">
+                      <h3 className="schedule-step-title" tabIndex={kinds.length > 1 ? undefined : -1} data-step-heading={kinds.length > 1 ? undefined : ''}>
+                        How long?
+                      </h3>
+                      <ul className="schedule-length-list">
+                        {lengths.map((t) => {
+                          // Two types of the same kind and length are told apart by their titles.
+                          const twin = lengths.some((o) => o.id !== t.id && o.duration_minutes === t.duration_minutes)
+                          return (
+                            <li key={t.id}>
+                              <button
+                                type="button"
+                                className="schedule-length"
+                                onClick={() => chooseType(t)}
+                                aria-label={`${formatDuration(t.duration_minutes)}: ${t.title}`}
+                              >
+                                {twin ? t.title : formatDuration(t.duration_minutes)}
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -422,7 +508,7 @@ export default function SchedulePage() {
                       else chooseType(null)
                     }}
                   >
-                    &larr; {step === 'details' ? 'Change time' : 'All meeting types'}
+                    &larr; {step === 'details' ? 'Change time' : 'Change meeting'}
                   </button>
                 )}
                 <p className="schedule-summary__host muted">Scott Lewis</p>
@@ -614,12 +700,13 @@ export default function SchedulePage() {
                         </p>
                       )}
                     </div>
+                    {methods.length > 1 && (
                     <fieldset
                       className="schedule-methods"
                       aria-describedby={fieldErrors.meeting_method ? 'schedule-method-error' : undefined}
                     >
-                      <legend>How would you like to meet?</legend>
-                      {MEETING_METHODS.map((m) => (
+                      <legend>{methods.every((m) => m.needsPhone) ? 'Who calls?' : 'How would you like to meet?'}</legend>
+                      {methods.map((m) => (
                         <label
                           key={m.value}
                           className={'schedule-method' + (form.method === m.value ? ' is-selected' : '')}
@@ -645,6 +732,7 @@ export default function SchedulePage() {
                         </p>
                       )}
                     </fieldset>
+                    )}
                     {MEETING_METHODS.find((m) => m.value === form.method)?.needsPhone && (
                       <div className="schedule-field">
                         <label htmlFor="schedule-phone">Phone number</label>
@@ -714,7 +802,7 @@ export default function SchedulePage() {
                         className="btn btn-primary"
                         disabled={submitting}
                       >
-                        {submitting ? 'Booking…' : 'Confirm booking'}
+                        {submitting ? 'Sending…' : needsApproval ? 'Send request' : 'Confirm booking'}
                       </button>
                     </div>
                   </form>
@@ -726,14 +814,20 @@ export default function SchedulePage() {
                       &#10003;
                     </span>
                     <h3 className="schedule-step-title" tabIndex={-1} data-step-heading>
-                      You&rsquo;re booked
+                      {bookedPending ? 'Request sent' : <>You&rsquo;re booked</>}
                     </h3>
                     <p>
                       <strong>{booking.booking_type.title}</strong>
                       <br />
                       {formatDateTime(booking.starts_at, timeZone)} ({timeZoneLabel(timeZone)})
                     </p>
-                    <p className="muted">A calendar invitation is on its way to {bookedEmail}.</p>
+                    {bookedPending ? (
+                      <p className="muted">
+                        Scott has your request now. Once Scott confirms it, a calendar invitation goes to {bookedEmail}.
+                      </p>
+                    ) : (
+                      <p className="muted">A calendar invitation is on its way to {bookedEmail}.</p>
+                    )}
                     {bookedMethod && <p>{bookedMethod}</p>}
                     {booking.meeting_url && /^https:\/\//.test(booking.meeting_url) && (
                       <p>

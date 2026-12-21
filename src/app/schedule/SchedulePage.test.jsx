@@ -61,12 +61,12 @@ test('books a time end to end', async () => {
 
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada Lovelace' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
-  fireEvent.click(screen.getByLabelText(/Phone call: I call you/));
+  fireEvent.click(screen.getByLabelText(/Scott will call me/));
   fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '+1 919 555 0100' } });
   fireEvent.change(screen.getByLabelText(/What would you like to talk about/), { target: { value: 'Engines' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
 
-  expect(await screen.findByText(/You’re booked/)).toBeInTheDocument();
+  expect(await screen.findByText('Request sent')).toBeInTheDocument();
   expect(bookingBody).toMatchObject({
     name: 'Ada Lovelace',
     email: 'ada@example.com',
@@ -83,6 +83,25 @@ test('falls back to the TidyCal page when the API is unavailable', async () => {
   await waitFor(() => expect(screen.getByRole('link', { name: 'Book on TidyCal instead' })).toBeInTheDocument());
 });
 
+test('an error about something not on the form offers TidyCal instead of blaming the fields', async () => {
+  const base = global.fetch;
+  global.fetch = vi.fn((url, init) =>
+    url.includes('/bookings')
+      ? respond(422, { message: 'Please check the highlighted fields.', errors: { question_9: ['This question is required.'] } })
+      : base(url, init)
+  );
+  render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: /30 Minute Meeting/ }));
+  fireEvent.click((await screen.findAllByRole('button', { name: /^\d{1,2}:\d{2}/ }))[0]);
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
+  fireEvent.click(screen.getByLabelText(/Video meeting/));
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  expect(await screen.findByText(/could not be sent from this page/)).toBeInTheDocument();
+  expect(screen.queryByText(/highlighted fields/)).not.toBeInTheDocument();
+  expect(screen.getAllByRole('link', { name: 'Book on TidyCal instead' }).length).toBeGreaterThan(0);
+});
+
 test('a time that passed while filling the form sends the visitor back to pick another', async () => {
   const base = global.fetch;
   global.fetch = vi.fn((url, init) =>
@@ -96,7 +115,7 @@ test('a time that passed while filling the form sends the visitor back to pick a
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
   fireEvent.click(screen.getByLabelText(/Video meeting/));
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
   expect(await screen.findByText('That time is no longer available. Please pick another time.')).toBeInTheDocument();
 });
 
@@ -106,16 +125,69 @@ test('checks the form before sending: method required, phone required for calls'
   fireEvent.click((await screen.findAllByRole('button', { name: /^\d{1,2}:\d{2}/ }))[0]);
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'not-an-email' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
   expect(await screen.findByText('Please enter a valid email address.')).toBeInTheDocument();
   expect(screen.getByText('Please choose how you would like to meet.')).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
-  fireEvent.click(screen.getByLabelText(/Phone call: you call me/));
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  fireEvent.click(screen.getByLabelText(/I will call Scott/));
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
   expect(await screen.findByText('Please enter a phone number for the call.')).toBeInTheDocument();
   expect(screen.getByLabelText('Phone number')).toHaveAttribute('aria-invalid', 'true');
   expect(bookingBody).toBeUndefined();
+});
+
+test('asks phone or video first, then the length, using the meeting types from TidyCal', async () => {
+  const base = global.fetch;
+  global.fetch = vi.fn((url, init) =>
+    url.endsWith('/booking-types')
+      ? respond(200, { data: [
+          { id: 1, title: '15 Minute Phone Call', duration_minutes: 15, url_slug: 'p15', kind: 'phone' },
+          { id: 2, title: '30 Minute Phone Call', duration_minutes: 30, url_slug: 'p30', kind: 'phone' },
+          { id: 3, title: '30 Minute Video Meeting', duration_minutes: 30, url_slug: 'v30', kind: 'video' },
+        ] })
+      : base(url, init)
+  );
+  render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
+  expect(await screen.findByText('How would you like to meet?')).toBeInTheDocument();
+  expect(screen.queryByText('Other meeting')).not.toBeInTheDocument();
+  expect(screen.queryByText('How long?')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByLabelText(/Video meeting/));
+  expect(screen.getAllByRole('button', { name: /^\d+ min|hour/ }).map((b) => b.textContent)).toEqual(['30 min']);
+  fireEvent.click(screen.getByLabelText(/Phone call/));
+  const phone = screen.getAllByRole('button', { name: /Phone Call/ });
+  expect(phone.map((b) => b.textContent)).toEqual(['15 min', '30 min']);
+
+  // A phone type asks who calls and needs a number; it offers no video option.
+  fireEvent.click(phone[0]);
+  fireEvent.click((await screen.findAllByRole('button', { name: /^\d{1,2}:\d{2}/ }))[0]);
+  expect(screen.getByText('Who calls?')).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Video meeting/)).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  expect(await screen.findByText('Please choose who calls.')).toBeInTheDocument();
+});
+
+test('a video meeting type needs no method or phone number', async () => {
+  const base = global.fetch;
+  global.fetch = vi.fn((url, init) =>
+    url.endsWith('/booking-types')
+      ? respond(200, { data: [{ id: 3, title: '30 Minute Video Meeting', duration_minutes: 30, url_slug: 'v30', kind: 'video' }] })
+      : base(url, init)
+  );
+  render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
+  // Only one kind of meeting: straight to the length.
+  fireEvent.click(await screen.findByRole('button', { name: /Video Meeting/ }));
+  fireEvent.click((await screen.findAllByRole('button', { name: /^\d{1,2}:\d{2}/ }))[0]);
+  expect(screen.queryByText('How would you like to meet?')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Phone number')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  expect(await screen.findByText('Request sent')).toBeInTheDocument();
+  expect(bookingBody).toMatchObject({ meeting_method: 'video' });
 });
 
 test('lists meeting types shortest first without HTML in descriptions', async () => {
@@ -130,8 +202,9 @@ test('lists meeting types shortest first without HTML in descriptions', async ()
   );
   render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
   await screen.findByRole('button', { name: /15 Minute Meeting/ });
-  const titles = screen.getAllByRole('button').map((b) => b.textContent).filter((t) => /Meeting/.test(t));
-  expect(titles[0]).toMatch(/15 Minute/);
-  expect(screen.getByText('A quick chat')).toBeInTheDocument();
+  const lengths = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') || '').filter((t) => /Meeting/.test(t));
+  expect(lengths[0]).toMatch(/15 Minute/);
+  fireEvent.click(screen.getByRole('button', { name: /15 Minute Meeting/ }));
+  expect(await screen.findByText('A quick chat')).toBeInTheDocument();
   expect(document.body.innerHTML).not.toContain('&lt;p&gt;');
 });

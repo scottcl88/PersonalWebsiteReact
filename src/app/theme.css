@@ -982,6 +982,32 @@ details.more-projects[open] summary::after { content: "\2212"; }
 .schedule-slot:focus-visible { background: var(--accent); color: var(--on-accent); }
 .schedule-empty { padding-top: 0.4rem; }
 
+/* first step: phone or video, then length */
+.schedule-kinds { max-width: 32rem; }
+.schedule-kinds legend.schedule-step-title { font-family: var(--font-display); font-weight: 650; font-size: 1.25rem; margin-bottom: var(--space-3); }
+.schedule-length-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.schedule-length {
+  min-width: 7rem;
+  padding: 0.75rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.schedule-length:hover,
+.schedule-length:focus-visible { background: var(--accent); color: var(--on-accent); }
+
 /* details form + confirmation */
 .schedule-form { max-width: 32rem; }
 .schedule-contact-note { margin-top: calc(-1 * var(--space-2)); }

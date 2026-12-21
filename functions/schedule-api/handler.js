@@ -36,9 +36,41 @@ const VIDEO_RE = /video|zoom|\bmeet\b|online|google|teams/i;
 // How the guest wants to meet. The page offers exactly these.
 const MEETING_METHODS = {
   video: { label: 'Video meeting', needsPhone: false, option: VIDEO_RE },
-  scott_calls: { label: 'Phone call: Scott calls the guest', needsPhone: true, option: /phone|call/i },
-  guest_calls: { label: 'Phone call: guest calls Scott', needsPhone: true, option: /phone|call/i },
+  // `caller` spots an option that names who calls, so the two are never mixed up.
+  scott_calls: {
+    label: 'Phone call: Scott will call me', needsPhone: true, option: /phone|call/i,
+    caller: /scott (will )?calls?\b(?! scott)|host (will )?calls?|calls? me\b|(we|i)('ll| will) call you/i,
+  },
+  guest_calls: {
+    label: 'Phone call: I will call Scott', needsPhone: true, option: /phone|call/i,
+    caller: /calls? scott|(guest|attendee|you)( will)? calls?|calls? (the )?host|(i|i'll|i will) call\b(?! you)/i,
+  },
 };
+// Which methods each kind of meeting type allows.
+const KIND_METHODS = {
+  video: ['video'],
+  phone: ['scott_calls', 'guest_calls'],
+};
+
+// Whether a TidyCal booking type is a phone call or a video meeting. TidyCal's
+// API doesn't document the location, so use one if the response carries it and
+// otherwise go by how the type is named. null means it can't tell.
+function meetingKind(t) {
+  const loc = [t.location, t.location_type, ...(Array.isArray(t.locations) ? t.locations : [])]
+    .map((l) => (l && typeof l === 'object' ? [l.type, l.kind, l.name, l.label].join(' ') : String(l || '')))
+    .join(' ');
+  // A recognised location wins over how the type is named.
+  return kindFromText(loc) || kindFromText([t.title, t.url_slug].join(' '));
+}
+
+function kindFromText(text) {
+  const video = VIDEO_RE.test(text);
+  const phone = /phone|\bcall\b/i.test(text.replace(/video call/gi, 'video'));
+  if (video && !phone) return 'video';
+  if (phone && !video) return 'phone';
+  return null;
+}
+
 const hasMethod = (m) => typeof m === 'string' && Object.prototype.hasOwnProperty.call(MEETING_METHODS, m);
 
 function createHandler(options = {}) {
@@ -144,6 +176,9 @@ function createHandler(options = {}) {
           duration_minutes: t.duration_minutes,
           url_slug: t.url_slug,
           latest_availability_days: t.latest_availability_days ?? null,
+          // Unknown stays null so the page assumes approval; only an explicit false means instant.
+          approval_required: typeof t.approval_required === 'boolean' ? t.approval_required : null,
+          kind: meetingKind(t),
         }))
         .sort((a, b) => (a.duration_minutes || 0) - (b.duration_minutes || 0) || String(a.title).localeCompare(String(b.title)));
     });
@@ -254,7 +289,11 @@ function createHandler(options = {}) {
     if (!timezone || !isValidTimeZone(timezone)) errors.timezone = ['Please choose a valid time zone.'];
     if (!startsAt || startsAt.getTime() <= now()) errors.starts_at = ['Please choose a time in the future.'];
 
-    const method = hasMethod(body.meeting_method) ? body.meeting_method : '';
+    // A video type is always a video meeting; a phone type needs who calls whom.
+    const allowed = KIND_METHODS[type.kind] || Object.keys(MEETING_METHODS);
+    const method = type.kind === 'video'
+      ? 'video'
+      : hasMethod(body.meeting_method) && allowed.includes(body.meeting_method) ? body.meeting_method : '';
     // Only call options use a phone number; ignore one sent with a video booking.
     const phone = method && MEETING_METHODS[method].needsPhone && typeof body.phone === 'string' ? body.phone.trim() : '';
     const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 2000) : '';
@@ -298,11 +337,17 @@ function createHandler(options = {}) {
       return [409, { message: 'That time was just taken. Please pick another time.' }];
     }
     if (r.status === 422) {
-      if (r.body && r.body.errors && r.body.errors.starts_at) invalidateSlots();
-      return [422, {
-        message: (r.body && r.body.message) || 'Please check the highlighted fields.',
-        errors: (r.body && r.body.errors) || {},
-      }];
+      const upstream = (r.body && r.body.errors) || {};
+      if (upstream.starts_at) invalidateSlots();
+      // Only pass on errors the guest can fix on the form; anything else (such
+      // as a booking question) is a setup problem, so send them to TidyCal.
+      const fixable = ['starts_at', 'name', 'email', 'timezone'];
+      const keys = Object.keys(upstream);
+      if (keys.length && keys.every((k) => fixable.includes(k))) {
+        return [422, { message: (r.body && r.body.message) || 'Please check the highlighted fields.', errors: upstream }];
+      }
+      console.error('schedule-api: TidyCal rejected a booking for type ' + type.id + ': ' + keys.join(', '));
+      return [503, { message: 'This meeting type can’t be booked here right now. Please book it on TidyCal instead.' }];
     }
     if (!r.ok) throw upstreamError(r);
 
@@ -416,7 +461,7 @@ function answerQuestions(questions, method, phone, notes) {
         // A call option must not be a video one ("Video call"), and an option
         // can't say who calls whom, so call methods also keep their full label
         // for the free-text answer below.
-        const match = options.find((o) => method.option.test(String(o)) && (!method.needsPhone || !VIDEO_RE.test(String(o))));
+        const match = pickOption(options, method);
         if (match) {
           answers.set(q.id, String(match));
           methodPlaced = !method.needsPhone;
@@ -464,6 +509,20 @@ function answerQuestions(questions, method, phone, notes) {
   return Array.from(answers, ([id, answer]) => ({ booking_type_question_id: id, answer }));
 }
 
+// The option for a method: a call never picks a video option, and when options
+// say who calls, only the one naming the chosen caller is used. Anything
+// ambiguous returns undefined rather than a guess.
+function pickOption(options, method) {
+  const fits = options.map(String).filter((o) => method.option.test(o) && (!method.needsPhone || !VIDEO_RE.test(o)));
+  if (!method.needsPhone) return fits[0];
+  const others = Object.values(MEETING_METHODS).filter((m) => m !== method && m.caller);
+  // An option that reads as either caller ("You call me") is skipped as ambiguous.
+  const named = fits.filter((o) => method.caller.test(o) && !others.some((m) => m.caller.test(o)));
+  if (named.length) return named[0];
+  const generic = fits.filter((o) => !others.some((m) => m.caller.test(o)));
+  return generic.length === 1 ? generic[0] : undefined;
+}
+
 function isValidPhone(value) {
   const digits = value.replace(/\D/g, '');
   return PHONE_RE.test(value) && digits.length >= 7 && digits.length <= 15;
@@ -506,4 +565,4 @@ function isValidTimeZone(tz) {
   }
 }
 
-module.exports = { createHandler, answerQuestions, htmlToText, MEETING_METHODS };
+module.exports = { createHandler, answerQuestions, htmlToText, meetingKind, MEETING_METHODS };

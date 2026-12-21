@@ -147,7 +147,7 @@ describe('schedule-api', () => {
     expect(r.status).toBe(201);
     expect(sent).toEqual({
       starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'America/New_York',
-      booking_questions: [{ booking_type_question_id: 9, answer: 'Meeting: Phone call: Scott calls the guest\nPhone: +1 (919) 555-0100\nNotes: Hi' }],
+      booking_questions: [{ booking_type_question_id: 9, answer: 'Meeting: Phone call: Scott will call me\nPhone: +1 (919) 555-0100\nNotes: Hi' }],
     });
     expect(r.payload.data.meeting_url).toBe('https://meet.example/x');
     expect(r.payload.data.contact).toBeUndefined();
@@ -161,6 +161,61 @@ describe('schedule-api', () => {
     expect(r.status).toBe(422);
     expect(Object.keys(r.payload.errors).sort()).toEqual(['email', 'meeting_method', 'name', 'starts_at', 'timezone']);
     expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
+  });
+
+  test('a TidyCal error the guest cannot fix becomes the TidyCal fallback', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { handler } = setup({
+      '/booking-types/1/bookings': () => json(422, { message: 'Invalid', errors: { 'booking_questions.0.answer': ['required'] } }),
+    });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', meeting_method: 'video' } });
+    expect(r.status).toBe(503);
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  test('passes on whether a meeting type needs approval', async () => {
+    const { handler } = setup({
+      '/booking-types?page=': () => json(200, { next_page_url: null, data: [{ ...TYPES[0], approval_required: true }] }),
+    });
+    const r = await call(handler, { path: '/booking-types' });
+    expect(r.payload.data[0].approval_required).toBe(true);
+  });
+
+  test('tags meeting types as phone or video from TidyCal data', async () => {
+    const { handler } = setup({
+      '/booking-types?page=': () => json(200, { next_page_url: null, data: [
+        { ...TYPES[0], id: 11, title: '15 Minute Phone Call', url_slug: 'p15' },
+        { ...TYPES[0], id: 12, title: '30 Minute Video Meeting', url_slug: 'v30' },
+        { ...TYPES[0], id: 13, title: 'Chat', url_slug: 'chat', locations: [{ type: 'google_meet' }] },
+        { ...TYPES[0], id: 14, title: '15 Minute Meeting', url_slug: 'm15' },
+        // A known location beats an old name.
+        { ...TYPES[0], id: 15, title: 'Phone Call', url_slug: 'phone-call', locations: [{ type: 'google_meet' }] },
+      ] }),
+    });
+    const r = await call(handler, { path: '/booking-types' });
+    expect(Object.fromEntries(r.payload.data.map((t) => [t.id, t.kind]))).toEqual({ 11: 'phone', 12: 'video', 13: 'video', 14: null, 15: 'video' });
+    // Approval is unknown (null) unless TidyCal says true or false.
+    expect(r.payload.data[0].approval_required).toBeNull();
+  });
+
+  test('a video type books as video and a phone type needs who calls', async () => {
+    const { handler, calls } = setup({
+      '/booking-types?page=': () => json(200, { next_page_url: null, data: [
+        { ...TYPES[0], id: 11, title: '15 Minute Phone Call', url_slug: 'p15' },
+        { ...TYPES[0], id: 12, title: '30 Minute Video Meeting', url_slug: 'v30' },
+      ] }),
+      '/booking-types/11/questions': () => json(200, { data: [{ id: 9, question: 'Notes', question_answers: [] }] }),
+      '/booking-types/12/bookings': () => json(201, { data: { id: 1, starts_at: '2027-01-11T15:00:00Z', ends_at: '2027-01-11T15:30:00Z' } }),
+    });
+    const base = { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' };
+    const phoneAsVideo = await call(handler, { method: 'POST', path: '/booking-types/11/bookings', body: { ...base, meeting_method: 'video' } });
+    expect(phoneAsVideo.status).toBe(422);
+    expect(phoneAsVideo.payload.errors.meeting_method).toBeTruthy();
+    const video = await call(handler, { method: 'POST', path: '/booking-types/12/bookings', body: { ...base, meeting_method: 'guest_calls', phone: '919-555-0100' } });
+    expect(video.status).toBe(201);
+    const sent = calls.find((c) => c.url.includes('/booking-types/12/bookings'));
+    expect(String(sent.init.body)).not.toContain('919');
   });
 
   test('maps a taken slot to 409', async () => {
@@ -367,10 +422,26 @@ describe('answerQuestions', () => {
     expect(out).toEqual([
       { booking_type_question_id: 1, answer: 'Phone call' },
       { booking_type_question_id: 2, answer: '919-555-0100' },
-      { booking_type_question_id: 3, answer: 'Meeting: Phone call: Scott calls the guest\nNotes: Agenda' },
+      { booking_type_question_id: 3, answer: 'Meeting: Phone call: Scott will call me\nNotes: Agenda' },
     ]);
     const v = answerQuestions([{ id: 1, question: 'How would you like to meet?', question_answers: ['Phone call', 'Zoom'] }], video, '', '');
     expect(v).toEqual([{ booking_type_question_id: 1, answer: 'Zoom' }]);
+  });
+  test('picks the option naming the chosen caller, and never the other one', () => {
+    const { answerQuestions, MEETING_METHODS: M } = require('./handler.js');
+    const q = { id: 1, question: 'How should we meet?', question_answers: ['Scott will call me', 'I will call Scott'] };
+    const notes = { id: 2, question: 'Notes', question_answers: [] };
+    expect(answerQuestions([q, notes], M.guest_calls, '919-555-0100', '')[0]).toEqual({ booking_type_question_id: 1, answer: 'I will call Scott' });
+    expect(answerQuestions([q, notes], M.scott_calls, '919-555-0100', '')[0]).toEqual({ booking_type_question_id: 1, answer: 'Scott will call me' });
+    // Wording that could mean either caller is never used.
+    const either = { id: 1, question: 'How should we meet?', question_answers: ['You call me', 'Video'] };
+    for (const m of [M.guest_calls, M.scott_calls]) {
+      expect(answerQuestions([either, notes], m, '919-555-0100', '').find((a) => a.booking_type_question_id === 1)).toBeUndefined();
+    }
+    // Only the other caller's option on offer: leave it unanswered rather than contradict the guest.
+    const onlyScott = { id: 1, question: 'How should we meet?', question_answers: ['Scott will call me', 'Video'] };
+    const out = answerQuestions([onlyScott, notes], M.guest_calls, '919-555-0100', '');
+    expect(out.find((a) => a.booking_type_question_id === 1)).toBeUndefined();
   });
   test('never picks a video option for a phone call', () => {
     const { answerQuestions } = require('./handler.js');
