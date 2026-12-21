@@ -515,9 +515,10 @@ function answerQuestions(questions, method, phone, notes) {
 function pickOption(options, method) {
   const fits = options.map(String).filter((o) => method.option.test(o) && (!method.needsPhone || !VIDEO_RE.test(o)));
   if (!method.needsPhone) return fits[0];
-  const named = fits.filter((o) => method.caller.test(o));
-  if (named.length) return named[0];
   const others = Object.values(MEETING_METHODS).filter((m) => m !== method && m.caller);
+  // An option that reads as either caller ("You call me") is skipped as ambiguous.
+  const named = fits.filter((o) => method.caller.test(o) && !others.some((m) => m.caller.test(o)));
+  if (named.length) return named[0];
   const generic = fits.filter((o) => !others.some((m) => m.caller.test(o)));
   return generic.length === 1 ? generic[0] : undefined;
 }

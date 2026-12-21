@@ -433,6 +433,11 @@ describe('answerQuestions', () => {
     const notes = { id: 2, question: 'Notes', question_answers: [] };
     expect(answerQuestions([q, notes], M.guest_calls, '919-555-0100', '')[0]).toEqual({ booking_type_question_id: 1, answer: 'I will call Scott' });
     expect(answerQuestions([q, notes], M.scott_calls, '919-555-0100', '')[0]).toEqual({ booking_type_question_id: 1, answer: 'Scott will call me' });
+    // Wording that could mean either caller is never used.
+    const either = { id: 1, question: 'How should we meet?', question_answers: ['You call me', 'Video'] };
+    for (const m of [M.guest_calls, M.scott_calls]) {
+      expect(answerQuestions([either, notes], m, '919-555-0100', '').find((a) => a.booking_type_question_id === 1)).toBeUndefined();
+    }
     // Only the other caller's option on offer: leave it unanswered rather than contradict the guest.
     const onlyScott = { id: 1, question: 'How should we meet?', question_answers: ['Scott will call me', 'Video'] };
     const out = answerQuestions([onlyScott, notes], M.guest_calls, '919-555-0100', '');
