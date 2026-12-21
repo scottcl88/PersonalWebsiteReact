@@ -39,6 +39,27 @@ const MEETING_METHODS = {
   scott_calls: { label: 'Phone call: Scott will call me', needsPhone: true, option: /phone|call/i },
   guest_calls: { label: 'Phone call: I will call Scott', needsPhone: true, option: /phone|call/i },
 };
+// Which methods each kind of meeting type allows.
+const KIND_METHODS = {
+  video: ['video'],
+  phone: ['scott_calls', 'guest_calls'],
+};
+
+// Whether a TidyCal booking type is a phone call or a video meeting. TidyCal's
+// API doesn't document the location, so use one if the response carries it and
+// otherwise go by how the type is named. null means it can't tell.
+function meetingKind(t) {
+  const loc = [t.location, t.location_type, ...(Array.isArray(t.locations) ? t.locations : [])]
+    .map((l) => (l && typeof l === 'object' ? [l.type, l.kind, l.name, l.label].join(' ') : String(l || '')))
+    .join(' ');
+  const text = [loc, t.title, t.url_slug].join(' ');
+  const phone = /phone|\bcall\b/i.test(text) && !VIDEO_RE.test(text.replace(/video call/gi, 'video'));
+  const video = VIDEO_RE.test(text);
+  if (phone && !video) return 'phone';
+  if (video && !/phone/i.test(text)) return 'video';
+  return null;
+}
+
 const hasMethod = (m) => typeof m === 'string' && Object.prototype.hasOwnProperty.call(MEETING_METHODS, m);
 
 function createHandler(options = {}) {
@@ -145,6 +166,7 @@ function createHandler(options = {}) {
           url_slug: t.url_slug,
           latest_availability_days: t.latest_availability_days ?? null,
           approval_required: !!t.approval_required,
+          kind: meetingKind(t),
         }))
         .sort((a, b) => (a.duration_minutes || 0) - (b.duration_minutes || 0) || String(a.title).localeCompare(String(b.title)));
     });
@@ -255,7 +277,11 @@ function createHandler(options = {}) {
     if (!timezone || !isValidTimeZone(timezone)) errors.timezone = ['Please choose a valid time zone.'];
     if (!startsAt || startsAt.getTime() <= now()) errors.starts_at = ['Please choose a time in the future.'];
 
-    const method = hasMethod(body.meeting_method) ? body.meeting_method : '';
+    // A video type is always a video meeting; a phone type needs who calls whom.
+    const allowed = KIND_METHODS[type.kind] || Object.keys(MEETING_METHODS);
+    const method = type.kind === 'video'
+      ? 'video'
+      : hasMethod(body.meeting_method) && allowed.includes(body.meeting_method) ? body.meeting_method : '';
     // Only call options use a phone number; ignore one sent with a video booking.
     const phone = method && MEETING_METHODS[method].needsPhone && typeof body.phone === 'string' ? body.phone.trim() : '';
     const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 2000) : '';
@@ -513,4 +539,4 @@ function isValidTimeZone(tz) {
   }
 }
 
-module.exports = { createHandler, answerQuestions, htmlToText, MEETING_METHODS };
+module.exports = { createHandler, answerQuestions, htmlToText, meetingKind, MEETING_METHODS };

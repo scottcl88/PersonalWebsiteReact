@@ -182,6 +182,38 @@ describe('schedule-api', () => {
     expect(r.payload.data[0].approval_required).toBe(true);
   });
 
+  test('tags meeting types as phone or video from TidyCal data', async () => {
+    const { handler } = setup({
+      '/booking-types?page=': () => json(200, { next_page_url: null, data: [
+        { ...TYPES[0], id: 11, title: '15 Minute Phone Call', url_slug: 'p15' },
+        { ...TYPES[0], id: 12, title: '30 Minute Video Meeting', url_slug: 'v30' },
+        { ...TYPES[0], id: 13, title: 'Chat', url_slug: 'chat', locations: [{ type: 'google_meet' }] },
+        { ...TYPES[0], id: 14, title: '15 Minute Meeting', url_slug: 'm15' },
+      ] }),
+    });
+    const r = await call(handler, { path: '/booking-types' });
+    expect(Object.fromEntries(r.payload.data.map((t) => [t.id, t.kind]))).toEqual({ 11: 'phone', 12: 'video', 13: 'video', 14: null });
+  });
+
+  test('a video type books as video and a phone type needs who calls', async () => {
+    const { handler, calls } = setup({
+      '/booking-types?page=': () => json(200, { next_page_url: null, data: [
+        { ...TYPES[0], id: 11, title: '15 Minute Phone Call', url_slug: 'p15' },
+        { ...TYPES[0], id: 12, title: '30 Minute Video Meeting', url_slug: 'v30' },
+      ] }),
+      '/booking-types/11/questions': () => json(200, { data: [{ id: 9, question: 'Notes', question_answers: [] }] }),
+      '/booking-types/12/bookings': () => json(201, { data: { id: 1, starts_at: '2027-01-11T15:00:00Z', ends_at: '2027-01-11T15:30:00Z' } }),
+    });
+    const base = { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' };
+    const phoneAsVideo = await call(handler, { method: 'POST', path: '/booking-types/11/bookings', body: { ...base, meeting_method: 'video' } });
+    expect(phoneAsVideo.status).toBe(422);
+    expect(phoneAsVideo.payload.errors.meeting_method).toBeTruthy();
+    const video = await call(handler, { method: 'POST', path: '/booking-types/12/bookings', body: { ...base, meeting_method: 'guest_calls', phone: '919-555-0100' } });
+    expect(video.status).toBe(201);
+    const sent = calls.find((c) => c.url.includes('/booking-types/12/bookings'));
+    expect(String(sent.init.body)).not.toContain('919');
+  });
+
   test('maps a taken slot to 409', async () => {
     const { handler } = setup({ '/booking-types/1/bookings': () => json(409, {}) });
     const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', meeting_method: 'video' } });

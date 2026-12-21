@@ -137,6 +137,59 @@ test('checks the form before sending: method required, phone required for calls'
   expect(bookingBody).toBeUndefined();
 });
 
+test('asks phone or video first, then the length, using the meeting types from TidyCal', async () => {
+  const base = global.fetch;
+  global.fetch = vi.fn((url, init) =>
+    url.endsWith('/booking-types')
+      ? respond(200, { data: [
+          { id: 1, title: '15 Minute Phone Call', duration_minutes: 15, url_slug: 'p15', kind: 'phone' },
+          { id: 2, title: '30 Minute Phone Call', duration_minutes: 30, url_slug: 'p30', kind: 'phone' },
+          { id: 3, title: '30 Minute Video Meeting', duration_minutes: 30, url_slug: 'v30', kind: 'video' },
+        ] })
+      : base(url, init)
+  );
+  render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
+  expect(await screen.findByText('How would you like to meet?')).toBeInTheDocument();
+  expect(screen.queryByText('Other meeting')).not.toBeInTheDocument();
+  expect(screen.queryByText('How long?')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByLabelText(/Video meeting/));
+  expect(screen.getAllByRole('button', { name: /^\d+ min|hour/ }).map((b) => b.textContent)).toEqual(['30 min']);
+  fireEvent.click(screen.getByLabelText(/Phone call/));
+  const phone = screen.getAllByRole('button', { name: /Phone Call/ });
+  expect(phone.map((b) => b.textContent)).toEqual(['15 min', '30 min']);
+
+  // A phone type asks who calls and needs a number; it offers no video option.
+  fireEvent.click(phone[0]);
+  fireEvent.click((await screen.findAllByRole('button', { name: /^\d{1,2}:\d{2}/ }))[0]);
+  expect(screen.getByText('Who calls?')).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Video meeting/)).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  expect(await screen.findByText('Please choose who calls.')).toBeInTheDocument();
+});
+
+test('a video meeting type needs no method or phone number', async () => {
+  const base = global.fetch;
+  global.fetch = vi.fn((url, init) =>
+    url.endsWith('/booking-types')
+      ? respond(200, { data: [{ id: 3, title: '30 Minute Video Meeting', duration_minutes: 30, url_slug: 'v30', kind: 'video' }] })
+      : base(url, init)
+  );
+  render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
+  // Only one kind of meeting: straight to the length.
+  fireEvent.click(await screen.findByRole('button', { name: /Video Meeting/ }));
+  fireEvent.click((await screen.findAllByRole('button', { name: /^\d{1,2}:\d{2}/ }))[0]);
+  expect(screen.queryByText('How would you like to meet?')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Phone number')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  expect(await screen.findByText('Request sent')).toBeInTheDocument();
+  expect(bookingBody).toMatchObject({ meeting_method: 'video' });
+});
+
 test('lists meeting types shortest first without HTML in descriptions', async () => {
   const base = global.fetch;
   global.fetch = vi.fn((url, init) =>
@@ -149,8 +202,9 @@ test('lists meeting types shortest first without HTML in descriptions', async ()
   );
   render(<MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>);
   await screen.findByRole('button', { name: /15 Minute Meeting/ });
-  const titles = screen.getAllByRole('button').map((b) => b.textContent).filter((t) => /Meeting/.test(t));
-  expect(titles[0]).toMatch(/15 Minute/);
-  expect(screen.getByText('A quick chat')).toBeInTheDocument();
+  const lengths = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') || '').filter((t) => /Meeting/.test(t));
+  expect(lengths[0]).toMatch(/15 Minute/);
+  fireEvent.click(screen.getByRole('button', { name: /15 Minute Meeting/ }));
+  expect(await screen.findByText('A quick chat')).toBeInTheDocument();
   expect(document.body.innerHTML).not.toContain('&lt;p&gt;');
 });
