@@ -28,6 +28,14 @@ const SLOT_LOOKUPS_PER_MINUTE = 30;
 const CLIENT_LOOKUPS_PER_MINUTE = 8;
 const MAX_TRACKED_CLIENTS = 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^\+?[0-9 ().\-]{7,30}$/;
+
+// How the guest wants to meet. The page offers exactly these.
+const MEETING_METHODS = {
+  video: { label: 'Video meeting', needsPhone: false, option: /video|zoom|meet|online|google|teams/i },
+  scott_calls: { label: 'Phone call: Scott calls the guest', needsPhone: true, option: /phone|call/i },
+  guest_calls: { label: 'Phone call: guest calls Scott', needsPhone: true, option: /phone|call/i },
+};
 
 function createHandler(options = {}) {
   const env = options.env || process.env;
@@ -128,11 +136,12 @@ function createHandler(options = {}) {
         .map((t) => ({
           id: t.id,
           title: t.title,
-          description: t.description || '',
+          description: htmlToText(t.description || ''),
           duration_minutes: t.duration_minutes,
           url_slug: t.url_slug,
           latest_availability_days: t.latest_availability_days ?? null,
-        }));
+        }))
+        .sort((a, b) => (a.duration_minutes || 0) - (b.duration_minutes || 0) || String(a.title).localeCompare(String(b.title)));
     });
   }
 
@@ -241,17 +250,19 @@ function createHandler(options = {}) {
     if (!timezone || !isValidTimeZone(timezone)) errors.timezone = ['Please choose a valid time zone.'];
     if (!startsAt || startsAt.getTime() <= now()) errors.starts_at = ['Please choose a time in the future.'];
 
-    const questions = await loadQuestions(type.id);
-    const given = Array.isArray(body.booking_questions) ? body.booking_questions : [];
-    const answers = [];
-    for (const q of questions) {
-      const entry = given.find((g) => g && String(g.booking_type_question_id) === String(q.id));
-      const answer = entry && typeof entry.answer === 'string' ? entry.answer.trim().slice(0, 2000) : '';
-      if (q.required && !answer) {
-        errors['question_' + q.id] = ['This question is required.'];
-      }
-      if (answer) answers.push({ booking_type_question_id: q.id, answer });
+    const method = MEETING_METHODS[body.meeting_method] ? body.meeting_method : '';
+    const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+    const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 2000) : '';
+    if (!method) errors.meeting_method = ['Please choose how you would like to meet.'];
+    if (method && MEETING_METHODS[method].needsPhone) {
+      if (!phone) errors.phone = ['Please enter a phone number for the call.'];
+      else if (!isValidPhone(phone)) errors.phone = ['Please enter a valid phone number.'];
+    } else if (phone && !isValidPhone(phone)) {
+      errors.phone = ['Please enter a valid phone number.'];
     }
+
+    const questions = await loadQuestions(type.id);
+    const answers = method ? answerQuestions(questions, MEETING_METHODS[method], phone, notes) : [];
 
     if (Object.keys(errors).length) {
       return [422, { message: 'Please check the highlighted fields.', errors }];
@@ -376,6 +387,73 @@ function createHandler(options = {}) {
   };
 }
 
+// Fit the guest's answers into whatever questions the TidyCal booking type has:
+// a phone question gets the number, a "how do you want to meet" question gets the
+// method (or the matching option), and the first free-text question gets the notes
+// plus anything that had nowhere else to go, so nothing the guest entered is lost.
+function answerQuestions(questions, method, phone, notes) {
+  const answers = new Map();
+  let phonePlaced = !phone;
+  let methodPlaced = false;
+  let detailsQ = null;
+  for (const q of questions) {
+    const text = String(q.question || '').toLowerCase();
+    const options = Array.isArray(q.question_answers) ? q.question_answers : [];
+    if (!phonePlaced && options.length === 0 && /phone|number|mobile|cell/.test(text)) {
+      answers.set(q.id, phone);
+      phonePlaced = true;
+    } else if (!methodPlaced && /how|method|prefer|call|video|meet|location|contact/.test(text)) {
+      if (options.length) {
+        const match = options.find((o) => method.option.test(String(o)));
+        if (match) {
+          answers.set(q.id, String(match));
+          methodPlaced = true;
+        }
+      } else {
+        answers.set(q.id, method.label);
+        methodPlaced = true;
+      }
+    } else if (!detailsQ && options.length === 0) {
+      detailsQ = q;
+    }
+  }
+  const leftover = [];
+  if (!methodPlaced) leftover.push('Meeting: ' + method.label);
+  if (!phonePlaced) leftover.push('Phone: ' + phone);
+  if (notes) leftover.push(leftover.length ? 'Notes: ' + notes : notes);
+  if (leftover.length) {
+    const target = detailsQ || questions.find((q) => !(q.question_answers || []).length);
+    if (target) {
+      const before = answers.get(target.id);
+      answers.set(target.id, [before, ...leftover].filter(Boolean).join('\n').slice(0, 2000));
+    } else if (!methodPlaced || !phonePlaced) {
+      console.warn('schedule-api: booking type has no free-text question; meeting details were not sent');
+    }
+  }
+  return Array.from(answers, ([id, answer]) => ({ booking_type_question_id: id, answer }));
+}
+
+function isValidPhone(value) {
+  const digits = value.replace(/\D/g, '');
+  return PHONE_RE.test(value) && digits.length >= 7 && digits.length <= 15;
+}
+
+function htmlToText(html) {
+  return String(html)
+    .replace(/<\s*br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function upstreamError(r) {
   const err = new Error('TidyCal responded ' + r.status);
   err.status = r.status;
@@ -397,4 +475,4 @@ function isValidTimeZone(tz) {
   }
 }
 
-module.exports = { createHandler };
+module.exports = { createHandler, answerQuestions, htmlToText };

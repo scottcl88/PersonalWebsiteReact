@@ -2,18 +2,6 @@ import axios from 'axios';
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-// The address is assembled in the browser so it is not published as plain text in the
-// prerendered HTML or the JavaScript bundle, which keeps scrapers from harvesting it.
-function EmailLink() {
-  const [ready, setReady] = React.useState(false);
-  React.useEffect(() => setReady(true), []);
-  if (!ready) {
-    return <span>Shown when JavaScript is enabled. You can also use the form below.</span>;
-  }
-  const address = ['scottcl', 'outlook.com'].join('@');
-  return <a href={'mailto:' + address}>{address}</a>;
-}
-
 class Contact extends React.Component {
 
     state: any = { showErrorToast: false, showSuccessToast: false, disableButton: false, email: "", name: "", subject: "", message: "" };
@@ -87,15 +75,9 @@ class Contact extends React.Component {
                 <div className="container">
                     <section className="contact-section">
                         <h1 className="section-title">Contact</h1>
-                        <p className="mb-4">If you'd like to reach me, please send an email or use the form below. I will try to get back to you as soon as possible.
-                            <br></br><Link to="/schedule" id="schedule-link">You may also schedule time with me.</Link>
+                        <p className="mb-4">If you'd like to reach me, send a message with the form below and I'll get back to you as soon as I can.
+                            <br></br><Link to="/schedule" id="schedule-link">You can also schedule time with me.</Link>
                         </p>
-                        <div className="contact-cards-wrapper">
-                            <div className="contact-card">
-                                <h2 className="contact-card-title">Email</h2>
-                                <p className="contact-card-content"><EmailLink /></p>
-                            </div>
-                        </div>
                         <form onSubmit={this.submitForm} className="contact-form">
                             <div className="form-group form-group-name">
                                 <label htmlFor="name" className="sr-only">Your Name</label>

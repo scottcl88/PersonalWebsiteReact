@@ -145,9 +145,16 @@ img { max-width: 100%; height: auto; }
   padding-inline: clamp(1.25rem, 5vw, 3rem);
 }
 
+/* Footer sits at the bottom of the window on short pages, with no gap below it. */
+.App {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
 main {
   display: block;
-  min-height: 60vh;
+  flex: 1 0 auto;
   padding-top: 60px;
 }
 
@@ -660,9 +667,12 @@ details.more-projects[open] summary::after { content: "\2212"; }
 /* ------------------------------ footer --------------------------------- */
 .site-footer {
   border-top: 1px solid var(--border);
-  padding-block: var(--space-8);
-  padding-bottom: calc(var(--space-8) + 4rem);
+  padding-block: var(--space-6);
   background: var(--surface);
+}
+/* Keep the floating Schedule button from covering the footer links on phones. */
+@media (max-width: 640px) {
+  .site-footer { padding-bottom: calc(var(--space-6) + 4rem); }
 }
 .site-footer .container {
   display: flex;
@@ -969,6 +979,41 @@ details.more-projects[open] summary::after { content: "\2212"; }
 
 /* details form + confirmation */
 .schedule-form { max-width: 32rem; }
+.schedule-contact-note { margin-top: calc(-1 * var(--space-2)); }
+.schedule-methods {
+  border: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.schedule-methods legend {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+.schedule-method {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--bg);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.schedule-method:hover { border-color: var(--accent); }
+.schedule-method.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.schedule-method input { margin-top: 0.3rem; accent-color: var(--accent); }
+.schedule-method__text { display: grid; gap: 2px; }
+.schedule-method__title { font-weight: 600; }
+.schedule-method__hint { font-size: 0.875rem; }
 .schedule-field { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }
 .schedule-field label { font-weight: 600; font-size: 0.9375rem; }
 .schedule-field .form-control[aria-invalid="true"] { border-color: var(--danger); }
