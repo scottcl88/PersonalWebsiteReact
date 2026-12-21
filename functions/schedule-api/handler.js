@@ -30,7 +30,8 @@ const MAX_TRACKED_CLIENTS = 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[0-9 ().\-]{7,30}$/;
 
-const VIDEO_RE = /video|zoom|meet|online|google|teams/i;
+// \bmeet\b is Google Meet, not the "meet" in "Phone meeting".
+const VIDEO_RE = /video|zoom|\bmeet\b|online|google|teams/i;
 
 // How the guest wants to meet. The page offers exactly these.
 const MEETING_METHODS = {
@@ -271,7 +272,7 @@ function createHandler(options = {}) {
     }
     if (!answers) {
       // Booking anyway would lose the call details, so send the guest to TidyCal.
-      console.error('schedule-api: booking type ' + type.id + ' has no free-text question for the meeting details');
+      console.error('schedule-api: booking type ' + type.id + ' has questions the booking form cannot answer');
       return [503, { message: 'This meeting type can’t be booked here right now. Please book it on TidyCal instead.' }];
     }
 
@@ -439,20 +440,23 @@ function answerQuestions(questions, method, phone, notes) {
     if (target) {
       const before = answers.get(target.id);
       answers.set(target.id, [before, ...leftover].filter(Boolean).join('\n').slice(0, 2000));
-    } else if (method.needsPhone) {
-      // Nowhere to put who calls whom or the number: the caller must not book.
-      // (A video booking can go ahead; its link comes from the TidyCal location.)
+    } else if (method.needsPhone || notes) {
+      // Nowhere to put who calls whom, the number or the guest's notes: the
+      // caller must not book. (A video booking with no notes can go ahead; its
+      // link comes from the TidyCal location.)
       return null;
     }
   }
   // TidyCal rejects a booking that leaves a required question blank, and the
-  // guest has no field for it, so fill any that are still unanswered.
+  // guest has no field for it. A free-text one gets the meeting summary; a
+  // required choice we can't match must not be guessed (it could contradict
+  // the guest), so the caller sends the guest to TidyCal to answer it there.
   for (const q of questions) {
     if (!q.required || answers.has(q.id)) continue;
     const options = Array.isArray(q.question_answers) ? q.question_answers : [];
     if (options.length) {
-      console.warn('schedule-api: required question ' + q.id + ' has no matching option; using the first one');
-      answers.set(q.id, String(options[0]));
+      console.warn('schedule-api: required question ' + q.id + ' has no option matching the guest\'s choice');
+      return null;
     } else {
       answers.set(q.id, 'Meeting: ' + method.label + (phone ? '\nPhone: ' + phone : ''));
     }
@@ -502,4 +506,4 @@ function isValidTimeZone(tz) {
   }
 }
 
-module.exports = { createHandler, answerQuestions, htmlToText };
+module.exports = { createHandler, answerQuestions, htmlToText, MEETING_METHODS };

@@ -324,23 +324,37 @@ describe('schedule-api', () => {
 });
 
 describe('answerQuestions', () => {
-  const video = { label: 'Video meeting', needsPhone: false, option: /video|zoom|meet|online|google|teams/i };
-  const call_ = { label: 'Phone call: Scott calls the guest', needsPhone: true, option: /phone|call/i };
-  test('answers required questions the guest has no field for', () => {
+  const { MEETING_METHODS } = require('./handler.js');
+  const video = MEETING_METHODS.video;
+  const call_ = MEETING_METHODS.scott_calls;
+  test('answers required free-text questions the guest has no field for', () => {
     const { answerQuestions } = require('./handler.js');
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const out = answerQuestions([
-      { id: 1, question: 'Company size', required: true, question_answers: ['1-10', '11-50'] },
       { id: 2, question: 'Agenda', required: true, question_answers: [] },
       { id: 3, question: 'Referral', required: true, question_answers: [] },
     ], video, '', '');
     expect(out).toEqual([
       { booking_type_question_id: 2, answer: 'Meeting: Video meeting' },
-      { booking_type_question_id: 1, answer: '1-10' },
       { booking_type_question_id: 3, answer: 'Meeting: Video meeting' },
     ]);
-    expect(warn).toHaveBeenCalled();
+  });
+  test('does not guess a required choice it cannot match', () => {
+    const { answerQuestions } = require('./handler.js');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const qs = [
+      { id: 1, question: 'How should we meet?', required: true, question_answers: ['Video call', 'In person'] },
+      { id: 2, question: 'Notes', question_answers: [] },
+    ];
+    expect(answerQuestions(qs, call_, '919-555-0100', '')).toBeNull();
+    expect(answerQuestions([{ id: 1, question: 'Company size', required: true, question_answers: ['1-10'] }], video, '', '')).toBeNull();
     warn.mockRestore();
+  });
+  test('"meet" only matches Google Meet, not "Phone meeting"', () => {
+    const { answerQuestions } = require('./handler.js');
+    const opts = { id: 1, question: 'How should we meet?', question_answers: ['Phone meeting', 'Google Meet'] };
+    expect(answerQuestions([opts], video, '', '')).toEqual([{ booking_type_question_id: 1, answer: 'Google Meet' }]);
+    const notes = { id: 2, question: 'Notes', question_answers: [] };
+    expect(answerQuestions([opts, notes], call_, '919-555-0100', '')[0]).toEqual({ booking_type_question_id: 1, answer: 'Phone meeting' });
   });
   test('fills matching phone, method and notes questions', async () => {
     const { answerQuestions } = require('./handler.js');
@@ -371,5 +385,7 @@ describe('answerQuestions', () => {
     expect(answerQuestions([], call_, '919-555-0100', '')).toBeNull();
     expect(answerQuestions([{ id: 1, question: 'Size', question_answers: ['S', 'M'] }], call_, '919-555-0100', '')).toBeNull();
     expect(answerQuestions([], video, '', '')).toEqual([]);
+    // Notes with nowhere to go are not silently dropped either.
+    expect(answerQuestions([], video, '', 'Agenda')).toBeNull();
   });
 });
