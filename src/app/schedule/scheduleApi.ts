@@ -22,20 +22,14 @@ export interface Timeslot {
   available_bookings?: number;
 }
 
-export interface BookingQuestion {
-  id: number;
-  question: string;
-  question_type: string;
-  required: boolean;
-  question_answers: string[];
-}
-
 export interface BookingRequest {
   starts_at: string;
   name: string;
   email: string;
   timezone: string;
-  booking_questions?: { booking_type_question_id: number; answer: string }[];
+  meeting_method: 'video' | 'scott_calls' | 'guest_calls';
+  phone?: string;
+  notes?: string;
   recaptcha_token?: string;
 }
 
@@ -85,7 +79,6 @@ export const scheduleApi = {
     request<Timeslot[]>(
       `/booking-types/${typeId}/timeslots?starts_at=${encodeURIComponent(startsAt)}&ends_at=${encodeURIComponent(endsAt)}`
     ),
-  questions: (typeId: number) => request<BookingQuestion[]>(`/booking-types/${typeId}/questions`),
   book: (typeId: number, body: BookingRequest) =>
     request<BookingResult>(`/booking-types/${typeId}/bookings`, { method: 'POST', body: JSON.stringify(body) }),
 };

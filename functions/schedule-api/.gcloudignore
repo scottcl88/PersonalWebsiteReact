@@ -1,0 +1,3 @@
+# Upload only what the function needs.
+handler.test.js
+README.md

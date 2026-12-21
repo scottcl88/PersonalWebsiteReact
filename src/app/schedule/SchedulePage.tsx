@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
-  BookingQuestion,
   BookingResult,
   BookingType,
   ScheduleApiError,
@@ -35,10 +35,52 @@ const AUTO_ADVANCE_MONTHS = 2
 type Load = 'loading' | 'ready' | 'error'
 type Step = 'time' | 'details' | 'done'
 
+type MeetingMethod = 'video' | 'scott_calls' | 'guest_calls'
+
+const MEETING_METHODS: { value: MeetingMethod; title: string; hint: string; needsPhone: boolean }[] = [
+  { value: 'video', title: 'Video meeting', hint: 'A video link comes with your calendar invitation.', needsPhone: false },
+  { value: 'scott_calls', title: 'Phone call: I call you', hint: 'I’ll call you at the number you give below.', needsPhone: true },
+  { value: 'guest_calls', title: 'Phone call: you call me', hint: 'You call me at the scheduled time.', needsPhone: true },
+]
+
 interface FormState {
   name: string
   email: string
-  answers: Record<number, string>
+  method: MeetingMethod | ''
+  phone: string
+  notes: string
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const PHONE_RE = /^\+?[0-9 ().-]{7,30}$/
+
+function validPhone(value: string): boolean {
+  const digits = value.replace(/\D/g, '')
+  return PHONE_RE.test(value) && digits.length >= 7 && digits.length <= 15
+}
+
+/** Client-side checks, matching the proxy's rules, so mistakes show before sending. */
+function validate(form: FormState): Record<string, string> {
+  const errs: Record<string, string> = {}
+  if (!form.name.trim()) errs.name = 'Please enter your name.'
+  if (!EMAIL_RE.test(form.email.trim())) errs.email = 'Please enter a valid email address.'
+  const method = MEETING_METHODS.find((m) => m.value === form.method)
+  if (!method) errs.meeting_method = 'Please choose how you would like to meet.'
+  // The phone field is only shown for call options, so only check it then.
+  if (method?.needsPhone) {
+    if (!form.phone.trim()) errs.phone = 'Please enter a phone number for the call.'
+    else if (!validPhone(form.phone.trim())) errs.phone = 'Please enter a valid phone number.'
+  }
+  return errs
+}
+
+function plainText(value: string): string {
+  return value
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function recaptchaToken(): Promise<string | undefined> {
@@ -90,10 +132,7 @@ export default function SchedulePage() {
   const [step, setStep] = useState<Step>('time')
   const [notice, setNotice] = useState('')
 
-  const [questions, setQuestions] = useState<BookingQuestion[]>([])
-  const [questionsState, setQuestionsState] = useState<Load>('loading')
-  const [questionsReload, setQuestionsReload] = useState(0)
-  const [form, setForm] = useState<FormState>({ name: '', email: '', answers: {} })
+  const [form, setForm] = useState<FormState>({ name: '', email: '', method: '', phone: '', notes: '' })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -101,6 +140,7 @@ export default function SchedulePage() {
   const [submitFailed, setSubmitFailed] = useState(false)
   const [booking, setBooking] = useState<BookingResult | null>(null)
   const [bookedEmail, setBookedEmail] = useState('')
+  const [bookedMethod, setBookedMethod] = useState('')
 
   // Keep the card in view when the step changes (matters on phones, where it is tall).
   // Move focus to the new step's heading after the visitor moves between steps, so
@@ -127,7 +167,11 @@ export default function SchedulePage() {
       .bookingTypes()
       .then((data) => {
         if (cancelled) return
-        setTypes(data || [])
+        setTypes(
+          (data || [])
+            .map((t) => ({ ...t, description: plainText(t.description || '') }))
+            .sort((a, b) => a.duration_minutes - b.duration_minutes)
+        )
         setTypesState('ready')
       })
       .catch((err: ScheduleApiError) => {
@@ -154,24 +198,6 @@ export default function SchedulePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedType?.id])
 
-  // Questions for the chosen type
-  useEffect(() => {
-    if (!selectedType) return
-    let cancelled = false
-    setQuestions([])
-    setQuestionsState('loading')
-    scheduleApi
-      .questions(selectedType.id)
-      .then((data) => {
-        if (cancelled) return
-        setQuestions(data || [])
-        setQuestionsState('ready')
-      })
-      .catch(() => !cancelled && setQuestionsState('error'))
-    return () => {
-      cancelled = true
-    }
-  }, [selectedType, questionsReload])
 
   // Open times for the visible month
   useEffect(() => {
@@ -254,12 +280,19 @@ export default function SchedulePage() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!selectedType || !selectedSlot || submitting || questionsState !== 'ready') return
+    if (!selectedType || !selectedSlot || submitting) return
     const email = form.email.trim()
-    setSubmitting(true)
+    const errs = validate(form)
     setSubmitError('')
     setSubmitFailed(false)
-    setFieldErrors({})
+    setFieldErrors(errs)
+    if (Object.keys(errs).length) {
+      setSubmitError('Please check the highlighted fields.')
+      const first = Object.keys(errs)[0]
+      document.getElementById(first === 'meeting_method' ? 'schedule-method-video' : 'schedule-' + first)?.focus()
+      return
+    }
+    setSubmitting(true)
     try {
       const token = await recaptchaToken()
       const result = await scheduleApi.book(selectedType.id, {
@@ -267,13 +300,21 @@ export default function SchedulePage() {
         name: form.name.trim(),
         email,
         timezone: timeZone,
-        booking_questions: questions
-          .filter((q) => (form.answers[q.id] || '').trim())
-          .map((q) => ({ booking_type_question_id: q.id, answer: form.answers[q.id].trim() })),
+        meeting_method: form.method as MeetingMethod,
+        phone: MEETING_METHODS.find((m) => m.value === form.method)?.needsPhone ? form.phone.trim() : undefined,
+        notes: form.notes.trim() || undefined,
         recaptcha_token: token,
       })
       setBooking(result)
       setBookedEmail(email)
+      const m = MEETING_METHODS.find((x) => x.value === form.method)
+      setBookedMethod(
+        m?.value === 'scott_calls'
+          ? `I'll call you at ${form.phone.trim()}.`
+          : m?.value === 'guest_calls'
+            ? 'You’ll call me at the scheduled time.'
+            : ''
+      )
       setStep('done')
       setSlotsReload((n) => n + 1)
     } catch (err) {
@@ -295,7 +336,7 @@ export default function SchedulePage() {
       } else if (apiErr.status === 422) {
         setFieldErrors(errs)
         // Errors with no field on the form (such as the time zone) go in the summary.
-        const inline = new Set(['name', 'email', 'booking_questions', ...questions.map((q) => 'question_' + q.id)])
+        const inline = new Set(['name', 'email', 'meeting_method', 'phone', 'notes'])
         const other = Object.entries(errs)
           .filter(([k]) => !inline.has(k))
           .map(([k, v]) => (k === 'timezone' ? 'Time zone: ' + v : v))
@@ -312,7 +353,7 @@ export default function SchedulePage() {
   const resetBooking = () => {
     setBooking(null)
     setSelectedSlot(null)
-    setForm((f) => ({ ...f, answers: {} }))
+    setForm((f) => ({ ...f, notes: '' }))
     setStep('time')
   }
 
@@ -327,6 +368,9 @@ export default function SchedulePage() {
         <p className="lead">
           Pick a meeting length and choose a time that fits your day. Your booking is confirmed
           instantly on my calendar.
+        </p>
+        <p className="muted schedule-contact-note">
+          Prefer to write first? <Link to="/contact">Send me a message</Link> instead.
         </p>
 
         <div className="schedule-card" ref={cardRef}>
@@ -525,7 +569,7 @@ export default function SchedulePage() {
                 )}
 
                 {step === 'details' && selectedSlot && (
-                  <form className="schedule-form" onSubmit={submit} noValidate={false}>
+                  <form className="schedule-form" onSubmit={submit} noValidate>
                     <h3 className="schedule-step-title" tabIndex={-1} data-step-heading>
                       Your details
                     </h3>
@@ -570,88 +614,74 @@ export default function SchedulePage() {
                         </p>
                       )}
                     </div>
-                    {questions.map((q) => {
-                      const id = `schedule-q-${q.id}`
-                      const value = form.answers[q.id] || ''
-                      const set = (v: string) => setForm({ ...form, answers: { ...form.answers, [q.id]: v } })
-                      const err = fieldErrors['question_' + q.id] || fieldErrors.booking_questions
-                      const long = /textarea|long|paragraph/i.test(q.question_type)
-                      const errId = `${id}-error`
-                      const a11y = {
-                        'aria-invalid': !!err,
-                        'aria-describedby': err ? errId : undefined,
-                      }
-                      return (
-                        <div className="schedule-field" key={q.id}>
-                          <label htmlFor={id}>
-                            {q.question}
-                            {!q.required && <span className="muted"> (optional)</span>}
-                          </label>
-                          {q.question_answers.length > 0 ? (
-                            <select
-                              id={id}
-                              className="form-control"
-                              required={q.required}
-                              {...a11y}
-                              value={value}
-                              onChange={(e) => set(e.target.value)}
-                            >
-                              <option value="">Choose&hellip;</option>
-                              {q.question_answers.map((a) => (
-                                <option key={a} value={a}>
-                                  {a}
-                                </option>
-                              ))}
-                            </select>
-                          ) : long ? (
-                            <textarea
-                              id={id}
-                              className="form-control"
-                              rows={4}
-                              maxLength={2000}
-                              required={q.required}
-                              {...a11y}
-                              value={value}
-                              onChange={(e) => set(e.target.value)}
-                            />
-                          ) : (
-                            <input
-                              id={id}
-                              className="form-control"
-                              type="text"
-                              maxLength={2000}
-                              required={q.required}
-                              {...a11y}
-                              value={value}
-                              onChange={(e) => set(e.target.value)}
-                            />
-                          )}
-                          {err && (
-                            <p id={errId} className="schedule-field__error">
-                              {err}
-                            </p>
-                          )}
-                        </div>
-                      )
-                    })}
-                    {questionsState === 'loading' && (
-                      <p className="muted" role="status">
-                        Loading booking questions&hellip;
-                      </p>
-                    )}
-                    {questionsState === 'error' && (
-                      <div className="schedule-notice schedule-notice--error" role="alert">
-                        <p>The booking form couldn&rsquo;t load.</p>
-                        <div className="schedule-form__actions">
-                          <button type="button" className="btn btn-ghost" onClick={() => setQuestionsReload((n) => n + 1)}>
-                            Try again
-                          </button>
-                          <a className="btn btn-outline" href={TIDYCAL_PUBLIC_URL} target="_blank" rel="noreferrer">
-                            Book on TidyCal instead
-                          </a>
-                        </div>
+                    <fieldset
+                      className="schedule-methods"
+                      aria-describedby={fieldErrors.meeting_method ? 'schedule-method-error' : undefined}
+                    >
+                      <legend>How would you like to meet?</legend>
+                      {MEETING_METHODS.map((m) => (
+                        <label
+                          key={m.value}
+                          className={'schedule-method' + (form.method === m.value ? ' is-selected' : '')}
+                        >
+                          <input
+                            id={'schedule-method-' + m.value}
+                            type="radio"
+                            name="meeting_method"
+                            value={m.value}
+                            checked={form.method === m.value}
+                            onChange={() => setForm({ ...form, method: m.value })}
+                            aria-invalid={!!fieldErrors.meeting_method}
+                          />
+                          <span className="schedule-method__text">
+                            <span className="schedule-method__title">{m.title}</span>
+                            <span className="schedule-method__hint muted">{m.hint}</span>
+                          </span>
+                        </label>
+                      ))}
+                      {fieldErrors.meeting_method && (
+                        <p id="schedule-method-error" className="schedule-field__error">
+                          {fieldErrors.meeting_method}
+                        </p>
+                      )}
+                    </fieldset>
+                    {MEETING_METHODS.find((m) => m.value === form.method)?.needsPhone && (
+                      <div className="schedule-field">
+                        <label htmlFor="schedule-phone">Phone number</label>
+                        <input
+                          id="schedule-phone"
+                          className="form-control"
+                          type="tel"
+                          autoComplete="tel"
+                          inputMode="tel"
+                          maxLength={30}
+                          required
+                          placeholder="+1 555 123 4567"
+                          value={form.phone}
+                          onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                          aria-invalid={!!fieldErrors.phone}
+                          aria-describedby={fieldErrors.phone ? 'schedule-phone-error' : undefined}
+                        />
+                        {fieldErrors.phone && (
+                          <p id="schedule-phone-error" className="schedule-field__error">
+                            {fieldErrors.phone}
+                          </p>
+                        )}
                       </div>
                     )}
+                    <div className="schedule-field">
+                      <label htmlFor="schedule-notes">
+                        What would you like to talk about? <span className="muted">(optional)</span>
+                      </label>
+                      <textarea
+                        id="schedule-notes"
+                        className="form-control"
+                        rows={4}
+                        maxLength={2000}
+                        value={form.notes}
+                        onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                      />
+                    </div>
                     </fieldset>
                     {submitError && (
                       <div className="schedule-notice schedule-notice--error" role="alert">
@@ -682,7 +712,7 @@ export default function SchedulePage() {
                       <button
                         type="submit"
                         className="btn btn-primary"
-                        disabled={submitting || questionsState !== 'ready'}
+                        disabled={submitting}
                       >
                         {submitting ? 'Booking…' : 'Confirm booking'}
                       </button>
@@ -704,6 +734,7 @@ export default function SchedulePage() {
                       {formatDateTime(booking.starts_at, timeZone)} ({timeZoneLabel(timeZone)})
                     </p>
                     <p className="muted">A calendar invitation is on its way to {bookedEmail}.</p>
+                    {bookedMethod && <p>{bookedMethod}</p>}
                     {booking.meeting_url && /^https:\/\//.test(booking.meeting_url) && (
                       <p>
                         <a href={booking.meeting_url} target="_blank" rel="noreferrer">

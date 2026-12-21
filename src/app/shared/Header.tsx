@@ -3,12 +3,12 @@ import { Link, useLocation } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
 
 const NAV_ITEMS = [
-  { path: '/schedule', label: 'Schedule' },
   { path: '/portfolio', label: 'Work' },
   { path: '/ai', label: 'AI' },
   { path: '/resume', label: 'Resume' },
   { path: '/about', label: 'About' },
   { path: '/contact', label: 'Contact' },
+  { path: '/schedule', label: 'Schedule' },
 ];
 
 function Header() {

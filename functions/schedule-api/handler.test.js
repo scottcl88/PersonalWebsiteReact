@@ -139,14 +139,15 @@ describe('schedule-api', () => {
       path: '/booking-types/1/bookings',
       body: {
         starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'America/New_York',
-        booking_questions: [{ booking_type_question_id: 9, answer: 'Hi' }],
+        meeting_method: 'scott_calls', phone: '+1 (919) 555-0100', notes: 'Hi',
+        booking_questions: [{ booking_type_question_id: 9, answer: 'ignored' }],
         allow_outside_hours: true, allow_conflict: true,
       },
     });
     expect(r.status).toBe(201);
     expect(sent).toEqual({
       starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'America/New_York',
-      booking_questions: [{ booking_type_question_id: 9, answer: 'Hi' }],
+      booking_questions: [{ booking_type_question_id: 9, answer: 'Meeting: Phone call: Scott calls the guest\nPhone: +1 (919) 555-0100\nNotes: Hi' }],
     });
     expect(r.payload.data.meeting_url).toBe('https://meet.example/x');
     expect(r.payload.data.contact).toBeUndefined();
@@ -158,32 +159,32 @@ describe('schedule-api', () => {
     });
     const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2020-01-01T00:00:00Z', name: '', email: 'nope', timezone: 'Mars/Base' } });
     expect(r.status).toBe(422);
-    expect(Object.keys(r.payload.errors).sort()).toEqual(['email', 'name', 'question_9', 'starts_at', 'timezone']);
+    expect(Object.keys(r.payload.errors).sort()).toEqual(['email', 'meeting_method', 'name', 'starts_at', 'timezone']);
     expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
   });
 
   test('maps a taken slot to 409', async () => {
     const { handler } = setup({ '/booking-types/1/bookings': () => json(409, {}) });
-    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', meeting_method: 'video' } });
     expect(r.status).toBe(409);
   });
 
   test('requires a passing reCAPTCHA token when a secret is set', async () => {
     const { handler } = setup({}, { RECAPTCHA_SECRET: 's' });
-    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', meeting_method: 'video' } });
     expect(r.status).toBe(403);
   });
 
   test('fails closed when no reCAPTCHA secret is configured', async () => {
     const { handler, calls } = setup({}, { RECAPTCHA_DISABLED: undefined });
-    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', meeting_method: 'video' } });
     expect(r.status).toBe(403);
     expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
   });
 
   test('books when the reCAPTCHA token verifies', async () => {
     const { handler } = setup({ '/booking-types/1/bookings': () => json(201, { data: { starts_at: '2027-01-11T15:00:00Z' } }) }, { RECAPTCHA_SECRET: 's', RECAPTCHA_DISABLED: undefined });
-    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', recaptcha_token: 'good' } });
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', meeting_method: 'video', recaptcha_token: 'good' } });
     expect(r.status).toBe(201);
   });
 
@@ -219,7 +220,7 @@ describe('schedule-api', () => {
     const q = { starts_at: '2027-01-11T00:00:00Z', ends_at: '2027-01-20T00:00:00Z' };
     const first = await call(handler, { path: '/booking-types/1/timeslots', query: q });
     expect(first.headers['Cache-Control']).toBe('no-store');
-    await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
+    await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', meeting_method: 'video' } });
     await call(handler, { path: '/booking-types/1/timeslots', query: q });
     expect(n).toBe(2);
     expect(calls.length).toBeGreaterThan(0);
@@ -256,15 +257,135 @@ describe('schedule-api', () => {
     });
     const q = { starts_at: '2027-01-11T00:00:00Z', ends_at: '2027-01-20T00:00:00Z' };
     await call(handler, { path: '/booking-types/4/timeslots', query: q });
-    const b = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' } });
+    const b = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC', meeting_method: 'video' } });
     expect(b.status).toBe(422);
     await call(handler, { path: '/booking-types/4/timeslots', query: q });
     expect(n).toBe(2);
+  });
+
+  test('call options need a valid phone number', async () => {
+    const { handler, calls } = setup();
+    const base = { starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC' };
+    const missing = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { ...base, meeting_method: 'guest_calls' } });
+    expect(missing.payload.errors.phone).toBeTruthy();
+    const bad = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { ...base, meeting_method: 'scott_calls', phone: 'call me maybe' } });
+    expect(bad.payload.errors.phone).toBeTruthy();
+    const unknown = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { ...base, meeting_method: 'carrier_pigeon' } });
+    expect(unknown.payload.errors.meeting_method).toBeTruthy();
+    for (const inherited of ['constructor', 'toString', '__proto__']) {
+      const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: { ...base, meeting_method: inherited } });
+      expect(r.status).toBe(422);
+      expect(r.payload.errors.meeting_method).toBeTruthy();
+    }
+    expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
+  });
+
+  test('a call is not booked when the meeting type cannot record its details', async () => {
+    const { handler, calls } = setup();
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: {
+      starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC',
+      meeting_method: 'guest_calls', phone: '919-555-0100', recaptcha_token: 't',
+    } });
+    expect(r.status).toBe(503);
+    expect(calls.some((c) => c.url.includes('/bookings'))).toBe(false);
+    err.mockRestore();
+  });
+
+  test('a phone number sent with a video booking is ignored', async () => {
+    const { handler, calls } = setup();
+    const r = await call(handler, { method: 'POST', path: '/booking-types/1/bookings', body: {
+      starts_at: '2027-01-11T15:00:00Z', name: 'Ada', email: 'a@b.co', timezone: 'UTC',
+      meeting_method: 'video', phone: 'not a number', recaptcha_token: 't',
+    } });
+    expect(r.payload.errors && r.payload.errors.phone).toBeFalsy();
+    const booking = calls.find((c) => c.url.includes('/bookings'));
+    expect(booking).toBeTruthy();
+    expect(String(booking.init.body)).not.toContain('not a number');
+  });
+
+  test('lists booking types shortest first with plain-text descriptions', async () => {
+    const { handler } = setup({
+      '/booking-types?page=': () => json(200, { next_page_url: null, data: [
+        { id: 7, title: '2 Hour Meeting', duration_minutes: 120, url_slug: 'b', description: '<p>Long</p>' },
+        { id: 8, title: '15 Minute Meeting', duration_minutes: 15, url_slug: 'a', description: '<p>A <strong>quick</strong> chat &amp; more</p>' },
+      ] }),
+    });
+    const r = await call(handler, { path: '/booking-types' });
+    expect(r.payload.data.map((t) => t.id)).toEqual([8, 7]);
+    expect(r.payload.data[0].description).toBe('A quick chat & more');
   });
 
   test('reports when the token is missing', async () => {
     const handler = createHandler({ env: {}, fetch: vi.fn(), now: () => NOW });
     const r = await call(handler, { path: '/booking-types' });
     expect(r.status).toBe(503);
+  });
+});
+
+describe('answerQuestions', () => {
+  const { MEETING_METHODS } = require('./handler.js');
+  const video = MEETING_METHODS.video;
+  const call_ = MEETING_METHODS.scott_calls;
+  test('answers required free-text questions the guest has no field for', () => {
+    const { answerQuestions } = require('./handler.js');
+    const out = answerQuestions([
+      { id: 2, question: 'Agenda', required: true, question_answers: [] },
+      { id: 3, question: 'Referral', required: true, question_answers: [] },
+    ], video, '', '');
+    expect(out).toEqual([
+      { booking_type_question_id: 2, answer: 'Meeting: Video meeting' },
+      { booking_type_question_id: 3, answer: 'Meeting: Video meeting' },
+    ]);
+  });
+  test('does not guess a required choice it cannot match', () => {
+    const { answerQuestions } = require('./handler.js');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const qs = [
+      { id: 1, question: 'How should we meet?', required: true, question_answers: ['Video call', 'In person'] },
+      { id: 2, question: 'Notes', question_answers: [] },
+    ];
+    expect(answerQuestions(qs, call_, '919-555-0100', '')).toBeNull();
+    expect(answerQuestions([{ id: 1, question: 'Company size', required: true, question_answers: ['1-10'] }], video, '', '')).toBeNull();
+    warn.mockRestore();
+  });
+  test('"meet" only matches Google Meet, not "Phone meeting"', () => {
+    const { answerQuestions } = require('./handler.js');
+    const opts = { id: 1, question: 'How should we meet?', question_answers: ['Phone meeting', 'Google Meet'] };
+    expect(answerQuestions([opts], video, '', '')).toEqual([{ booking_type_question_id: 1, answer: 'Google Meet' }]);
+    const notes = { id: 2, question: 'Notes', question_answers: [] };
+    expect(answerQuestions([opts, notes], call_, '919-555-0100', '')[0]).toEqual({ booking_type_question_id: 1, answer: 'Phone meeting' });
+  });
+  test('fills matching phone, method and notes questions', async () => {
+    const { answerQuestions } = require('./handler.js');
+    const out = answerQuestions([
+      { id: 1, question: 'How would you like to meet?', question_answers: ['Phone call', 'Zoom'] },
+      { id: 2, question: 'Phone number', question_answers: [] },
+      { id: 3, question: 'Anything else?', question_answers: [] },
+    ], call_, '919-555-0100', 'Agenda');
+    // "Phone call" can't say who calls whom, so the full label goes in the text answer too.
+    expect(out).toEqual([
+      { booking_type_question_id: 1, answer: 'Phone call' },
+      { booking_type_question_id: 2, answer: '919-555-0100' },
+      { booking_type_question_id: 3, answer: 'Meeting: Phone call: Scott calls the guest\nNotes: Agenda' },
+    ]);
+    const v = answerQuestions([{ id: 1, question: 'How would you like to meet?', question_answers: ['Phone call', 'Zoom'] }], video, '', '');
+    expect(v).toEqual([{ booking_type_question_id: 1, answer: 'Zoom' }]);
+  });
+  test('never picks a video option for a phone call', () => {
+    const { answerQuestions } = require('./handler.js');
+    const out = answerQuestions([
+      { id: 1, question: 'How should we meet?', question_answers: ['Video call', 'Phone'] },
+      { id: 2, question: 'Notes', question_answers: [] },
+    ], call_, '919-555-0100', '');
+    expect(out[0]).toEqual({ booking_type_question_id: 1, answer: 'Phone' });
+  });
+  test('returns null when a call has nowhere to record its details', () => {
+    const { answerQuestions } = require('./handler.js');
+    expect(answerQuestions([], call_, '919-555-0100', '')).toBeNull();
+    expect(answerQuestions([{ id: 1, question: 'Size', question_answers: ['S', 'M'] }], call_, '919-555-0100', '')).toBeNull();
+    expect(answerQuestions([], video, '', '')).toEqual([]);
+    // Notes with nowhere to go are not silently dropped either.
+    expect(answerQuestions([], video, '', 'Agenda')).toBeNull();
   });
 });

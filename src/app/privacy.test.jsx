@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 
-test('contact email is not in server-rendered HTML but is shown to visitors in the browser', async () => {
+test('the personal email address is not published on the contact page', async () => {
   const html = renderToString(
     <MemoryRouter initialEntries={['/contact']}>
       <App />
@@ -17,6 +17,7 @@ test('contact email is not in server-rendered HTML but is shown to visitors in t
       <App />
     </MemoryRouter>
   );
-  const link = await screen.findByRole('link', { name: 'scottcl@outlook.com' });
-  expect(link).toHaveAttribute('href', 'mailto:scottcl@outlook.com');
+  await screen.findByRole('heading', { name: 'Contact' });
+  expect(document.body.innerHTML).not.toContain('@outlook.com');
+  expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
 });
