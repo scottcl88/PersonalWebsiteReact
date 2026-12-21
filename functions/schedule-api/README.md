@@ -30,22 +30,60 @@ by default (this host is already allowed by the site's Content-Security-Policy).
 To use another URL, set `VITE_SCHEDULE_API_URL` when building the site and add its
 host to `connect-src` in `index.html`.
 
+Run these from the **repository root**. `--source functions/schedule-api` tells
+gcloud which folder to upload; without it gcloud uploads the current folder and
+the build fails with `function.js does not exist`.
+
+**Git Bash, macOS or Linux**
+
 ```sh
 # once: store the TidyCal token and the reCAPTCHA secret key as secrets
-printf '%s' "<your TidyCal token>" | gcloud secrets create tidycal-token --data-file=-
-printf '%s' "<your reCAPTCHA v3 secret key>" | gcloud secrets create recaptcha-secret --data-file=-
+printf '%s' "<your TidyCal token>" | gcloud secrets create tidycal-token --data-file=- --project nichecloud-email-services
+printf '%s' "<your reCAPTCHA v3 secret key>" | gcloud secrets create recaptcha-secret --data-file=- --project nichecloud-email-services
 
-# deploy (from this folder)
+# once: let the function's runtime service account read those secrets
+SA="$(gcloud projects describe nichecloud-email-services --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
+for s in tidycal-token recaptcha-secret; do
+  gcloud secrets add-iam-policy-binding "$s" --project nichecloud-email-services \
+    --member "serviceAccount:$SA" --role roles/secretmanager.secretAccessor
+done
+
+# deploy
 gcloud functions deploy scheduleApi \
+  --gen2 \
   --project nichecloud-email-services \
   --region us-central1 \
   --runtime nodejs24 \
+  --source functions/schedule-api \
+  --entry-point scheduleApi \
   --trigger-http \
   --allow-unauthenticated \
-  --entry-point scheduleApi \
   --max-instances 1 \
   --set-secrets TIDYCAL_TOKEN=tidycal-token:latest,RECAPTCHA_SECRET=recaptcha-secret:latest \
   --set-env-vars RECAPTCHA_MIN_SCORE=0.5
+```
+
+**PowerShell** (line continuation is a backtick, not a backslash)
+
+```powershell
+gcloud functions deploy scheduleApi `
+  --gen2 `
+  --project nichecloud-email-services `
+  --region us-central1 `
+  --runtime nodejs24 `
+  --source functions/schedule-api `
+  --entry-point scheduleApi `
+  --trigger-http `
+  --allow-unauthenticated `
+  --max-instances 1 `
+  --set-secrets "TIDYCAL_TOKEN=tidycal-token:latest,RECAPTCHA_SECRET=recaptcha-secret:latest" `
+  --set-env-vars RECAPTCHA_MIN_SCORE=0.5
+```
+
+Check it afterwards (should list your meeting types):
+
+```sh
+curl https://us-central1-nichecloud-email-services.cloudfunctions.net/scheduleApi/booking-types
 ```
 
 `--max-instances 1` matters: the cache, its invalidation after bookings and the
