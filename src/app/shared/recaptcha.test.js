@@ -36,11 +36,18 @@ test('a blocked script gives no token and can be retried', async () => {
   expect(script()).not.toBeNull();
 });
 
-test('a stalled download is given up on, so a later attempt can retry', async () => {
+test.each([
+  ['the script itself', () => {}],
+  ['the part that api.js fetches', () => {
+    window.grecaptcha = { ready: () => {} };
+    script().onload();
+  }],
+])('a stalled download is given up on, so a later attempt can retry: %s', async (_name, stall) => {
   vi.useFakeTimers();
   try {
     const token = recaptcha.recaptchaToken('submit');
     const stalled = script();
+    stall();
     await vi.advanceTimersByTimeAsync(8000);
     expect(await token).toBeUndefined();
 

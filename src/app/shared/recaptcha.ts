@@ -28,9 +28,17 @@ export function loadRecaptcha(): Promise<void> {
     };
     // A download that stalls never fires onerror, so give up on it and allow a retry.
     const timer = window.setTimeout(fail, LOAD_TIMEOUT_MS);
+    // api.js fetches the rest of reCAPTCHA itself, so wait for ready(), not just onload.
     script.onload = () => {
-      window.clearTimeout(timer);
-      resolve();
+      const grecaptcha = (window as any).grecaptcha;
+      if (!grecaptcha?.ready) {
+        fail();
+        return;
+      }
+      grecaptcha.ready(() => {
+        window.clearTimeout(timer);
+        resolve();
+      });
     };
     script.onerror = fail;
     document.head.appendChild(script);
