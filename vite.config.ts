@@ -9,6 +9,8 @@ export default defineConfig({
   build: {
     outDir: 'build',
     sourcemap: false,
+    // The minifier strips license comments, so publish them in a file instead.
+    license: { fileName: 'third-party-licenses.md' },
   },
   test: {
     globals: true,
