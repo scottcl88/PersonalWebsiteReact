@@ -26,8 +26,8 @@ import {
   YearMonth,
   yearMonthOf,
 } from './dates'
+import { loadRecaptcha, recaptchaToken } from '../shared/recaptcha'
 
-const RECAPTCHA_SITE_KEY = '6LcXrTouAAAAAKWnpo1YVjNfqtfmFPNBpy3OB6br'
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 // When a month has no open times, look ahead this many months for the first one that does.
 const AUTO_ADVANCE_MONTHS = 2
@@ -105,19 +105,6 @@ function plainText(value: string): string {
     .trim()
 }
 
-function recaptchaToken(): Promise<string | undefined> {
-  const grecaptcha = typeof window !== 'undefined' ? (window as any).grecaptcha : undefined
-  if (!grecaptcha?.execute) return Promise.resolve(undefined)
-  return new Promise((resolve) => {
-    grecaptcha.ready(() => {
-      grecaptcha
-        .execute(RECAPTCHA_SITE_KEY, { action: 'schedule' })
-        .then((token: string) => resolve(token))
-        .catch(() => resolve(undefined))
-    })
-  })
-}
-
 function Fallback({ message }: { message: string }) {
   return (
     <div className="schedule-fallback" role="alert">
@@ -130,7 +117,6 @@ function Fallback({ message }: { message: string }) {
 }
 
 export default function SchedulePage() {
-  // Kept in component state, not the URL: index.html strips query strings on load.
   const [typeSlug, setTypeSlug] = useState<string | null>(null)
   const [kind, setKind] = useState<Kind | null>(null)
 
@@ -190,6 +176,11 @@ export default function SchedulePage() {
   // With only one kind of meeting there is nothing to choose.
   const shownKind = kinds.length === 1 ? kinds[0].value : kind
   const lengths = useMemo(() => types.filter((t) => kindOf(t) === shownKind), [types, shownKind])
+
+  // Have reCAPTCHA ready by the time the form is sent.
+  useEffect(() => {
+    loadRecaptcha().catch(() => undefined)
+  }, [])
 
   // Booking types
   useEffect(() => {
@@ -331,7 +322,7 @@ export default function SchedulePage() {
     }
     setSubmitting(true)
     try {
-      const token = await recaptchaToken()
+      const token = await recaptchaToken('schedule')
       const result = await scheduleApi.book(selectedType.id, {
         starts_at: selectedSlot.starts_at,
         name: form.name.trim(),

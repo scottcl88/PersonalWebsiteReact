@@ -6,7 +6,7 @@ function About() {
     <div className="about page">
       <div className="container">
         <span className="eyebrow">About</span>
-        <h1>Scott Lewis</h1>
+        <h1>About Scott Lewis</h1>
 
         <p className="lead">
           I&rsquo;m a senior full-stack software developer in Durham, North Carolina, working
@@ -46,7 +46,7 @@ function About() {
           <dt>AI</dt>
           <dd>
             Authored the business case that won CTO and CISO approval for GitHub Copilot Business at
-            Achieva Credit Union, established the team&rsquo;s AI guardrails, and runs a self-hosted
+            Achieva Credit Union, established the team&rsquo;s AI guardrails, and run a self-hosted
             multi-agent AI assistant for personal projects. <Link to="/ai">More on the AI page</Link>.
           </dd>
           <dt>Current role</dt>

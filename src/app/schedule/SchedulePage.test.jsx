@@ -24,6 +24,7 @@ function respond(status, data) {
 
 beforeEach(() => {
   bookingBody = undefined;
+  window.grecaptcha = { ready: (cb) => cb(), execute: vi.fn().mockResolvedValue('test-token') };
   vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: 'UTC', locale: 'en-US' });
   // Two open times tomorrow (UTC), always in the future.
   const slots = [slotFor(1, 15), slotFor(1, 16)];
@@ -40,6 +41,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  delete window.grecaptcha;
   cleanup();
   vi.restoreAllMocks();
   delete global.fetch;
@@ -68,6 +70,7 @@ test('books a time end to end', async () => {
 
   expect(await screen.findByText('Request sent')).toBeInTheDocument();
   expect(bookingBody).toMatchObject({
+    recaptcha_token: 'test-token',
     name: 'Ada Lovelace',
     email: 'ada@example.com',
     timezone: 'UTC',

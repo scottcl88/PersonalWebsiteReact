@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ProjectCard from '../shared/ProjectCard';
 import { caseStudies } from '../data';
 import type { CaseStudy } from '../data';
-import profilePic from '../../assets/img/ProfilePic2.png';
+import profilePic from '../../assets/img/ProfilePic2.webp';
 
 function Home() {
   const featured = ['license-plate-mania', 'openclaw']
@@ -15,7 +15,7 @@ function Home() {
       <section className="hero" id="page-top">
         <div className="container">
           <div className="hero-avatar">
-            <img src={profilePic} alt="Portrait of Scott Lewis" />
+            <img src={profilePic} alt="Portrait of Scott Lewis" width={64} height={64} />
           </div>
           <span className="eyebrow">Senior Full-Stack Software Developer &amp; Team Lead</span>
           <h1>Scott Lewis</h1>
@@ -37,9 +37,9 @@ function Home() {
         <div className="container">
           <h2 className="section-heading">Why work with me</h2>
           <ul className="value-grid">
-            <li><strong>Full stack</strong> — SQL Server to the browser, 10 years in financial services.</li>
-            <li><strong>Leadership</strong> — promoted to team lead, mentors developers, drove AI adoption.</li>
-            <li><strong>AI-augmented</strong> — rigorously reviewed, with approval gates and independent review.</li>
+            <li><strong>Full stack</strong> — SQL Server to the browser, with 10 years of experience, mostly in financial services.</li>
+            <li><strong>Leadership</strong> — former development team lead who mentors developers and led AI adoption.</li>
+            <li><strong>AI-assisted</strong> — AI speeds up the work; tests and careful review decide what ships.</li>
             <li><strong>Always building</strong> — open source, mobile apps, and family projects on the side.</li>
           </ul>
         </div>

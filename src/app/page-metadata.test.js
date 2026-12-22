@@ -34,7 +34,8 @@ test('page structured data has the right type and canonical URL per page and no 
   expect(buildPageSchema('/')['@type']).toBe('WebSite');
   expect(buildPageSchema('/contact')['@type']).toBe('ContactPage');
   expect(buildPageSchema('/resume')['@type']).toBe('ProfilePage');
-  for (const r of ['/ai', '/about', '/portfolio']) {
+  expect(buildPageSchema('/about')['@type']).toBe('ProfilePage');
+  for (const r of ['/ai', '/portfolio']) {
     const schema = buildPageSchema(r);
     expect(schema['@type']).toBe('WebPage');
     expect(schema.url).toBe('https://www.scottcl.com' + r);

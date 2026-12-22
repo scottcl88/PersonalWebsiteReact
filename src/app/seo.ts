@@ -4,7 +4,7 @@ import { Location } from 'react-router-dom';
 export const SITE_URL = 'https://www.scottcl.com';
 export const DEFAULT_TITLE = 'Scott Lewis | Senior Full-Stack Software Developer';
 const TITLE_SUFFIX = ' | Scott Lewis';
-const HOME_DESCRIPTION = 'Scott Lewis is a senior full-stack software developer and team lead with 10 years of .NET, Angular, and Azure work, and AI-assisted development experience.';
+const HOME_DESCRIPTION = 'Scott Lewis is a senior full-stack developer and team lead with 10 years building .NET web apps and APIs, plus Angular, Azure, and AI-assisted development.';
 
 export type PageMetadata = {
   title?: string;
@@ -71,11 +71,11 @@ export function getPageMetadata(pathname: string): PageMetadata {
       };
     case '/schedule':
       return {
-        title: 'Schedule with Me - Custom Calendar',
+        title: 'Schedule a Call or Video Meeting',
         description: 'See Scott Lewis\' availability and request a call or video meeting. Requests arrive instantly and are confirmed by email.',
         keywords: 'Scott Lewis schedule, book appointment, calendar, availability, schedule with me',
         image: '/og/schedule.png',
-        imageAlt: 'Scott Lewis schedule: custom calendar and availability',
+        imageAlt: 'Schedule a call or video meeting with Scott Lewis',
         ...PREVIEW,
       };
     case '/home':
@@ -128,9 +128,13 @@ export function buildPageSchema(pathname: string): Record<string, unknown> {
   const personSchema = {
     '@type': 'Person',
     name: 'Scott Lewis',
+    '@id': SITE_URL + '/#person',
     jobTitle: 'Senior Full-Stack Software Developer',
-    description,
+    description: HOME_DESCRIPTION,
     url: SITE_URL,
+    image: SITE_URL + '/og-image.png',
+    worksFor: { '@type': 'Organization', name: 'Achieva Credit Union' },
+    alumniOf: { '@type': 'CollegeOrUniversity', name: 'Columbus State Community College' },
     sameAs: [
       'https://www.linkedin.com/in/sclewis1',
       'https://github.com/scottcl88',
@@ -148,7 +152,10 @@ export function buildPageSchema(pathname: string): Record<string, unknown> {
       'Azure',
       'AI-Assisted Development',
       'Software Engineering',
-      'Product Engineering',
+      'C#',
+      'ASP.NET Core',
+      'SQL Server',
+      'TypeScript',
     ],
   };
 
@@ -164,11 +171,11 @@ export function buildPageSchema(pathname: string): Record<string, unknown> {
       image,
     };
   }
-  if (normalizedPath === '/resume') {
+  if (normalizedPath === '/resume' || normalizedPath === '/about') {
     return {
       '@context': 'https://schema.org',
       '@type': 'ProfilePage',
-      name: 'Scott Lewis Resume',
+      name: normalizedPath === '/about' ? 'About Scott Lewis' : 'Scott Lewis Resume',
       url: canonicalUrl,
       description,
       about: personSchema,
@@ -269,7 +276,7 @@ export function usePageMetadata(pathname: string) {
     setMetaTag({ name: 'twitter:description', content: description });
     setMetaTag({ name: 'twitter:image', content: imageUrl });
     setMetaTag({ name: 'twitter:image:alt', content: meta.imageAlt || fullTitle });
-    setMetaTag({ name: 'theme-color', content: '#1a89bc' });
+    setMetaTag({ name: 'theme-color', content: '#0f766e' });
     setMetaTag({ name: 'application-name', content: 'Scott Lewis Portfolio' });
 
     const canonicalLink = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;

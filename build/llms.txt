@@ -1,30 +1,31 @@
 # Scott Lewis
 
-## About
-Scott Lewis is a senior full-stack software developer and team lead with 10 years of experience building .NET web applications and APIs, primarily in the financial industry. He has led technical delivery, mentored developers, and brought AI-assisted development to a regulated credit union.
+> Senior full-stack software developer and former development team lead with 10 years of experience building .NET web applications and APIs, primarily in the financial industry. Based in Durham, North Carolina, USA, and working remotely.
 
-Location: Durham, North Carolina, USA. Works remotely.
+Scott has led technical delivery, mentored developers, and brought AI-assisted development to a regulated credit union.
 
-## Professional focus
-- Full-stack web development with .NET, SQL Server, Angular, and TypeScript
-- Azure integrations, CI/CD, and automated testing
-- AI-assisted development: GitHub Copilot, AGENTS.md guardrails, and MCP
-- Mentoring and team leadership
-- Architecture, system design, and developer experience
+## Quick facts
+- Current role: Senior Software Developer, Achieva Credit Union (Nov 2022 to present)
+- Earlier: AmTrust Financial Services; Great American Insurance Group / MassMutual; Stretto (development team lead); The Ohio State University; nChannel
+- Core stack: C#, .NET 10, ASP.NET Core MVC, Entity Framework Core, SQL Server, Angular, TypeScript, Azure
+- Testing and delivery: Selenium WebDriver, Reqnroll/BDD, NUnit, Azure DevOps Pipelines, feature flags
+- AI: wrote the business case that won CTO and CISO approval for GitHub Copilot Business at Achieva Credit Union, and established the team's AI guardrails (AGENTS.md, Copilot instruction files, and the MCP approach)
+- Certifications include Microsoft Azure Fundamentals, Professional Scrum Master II, and Professional Scrum Developer I
 
-## Site
-- Homepage: https://www.scottcl.com/
-- About: https://www.scottcl.com/about
-- Portfolio: https://www.scottcl.com/portfolio
-- AI: https://www.scottcl.com/ai
-- Resume: https://www.scottcl.com/resume
-- Contact: https://www.scottcl.com/contact
+## Pages
+- [Home](https://www.scottcl.com/): overview
+- [Work](https://www.scottcl.com/portfolio): professional projects, personal projects, skills, and certifications
+- [AI](https://www.scottcl.com/ai): how Scott got AI-assisted development approved, adopted, and reviewed
+- [Resume](https://www.scottcl.com/resume): full experience, with PDF, DOCX, and TXT downloads
+- [About](https://www.scottcl.com/about): background and leadership
+
+## Personal projects
+- [License Plate Mania](https://www.platemania.net): road-trip game with 1,000+ monthly active users (Angular, Ionic, Capacitor, Firebase)
+- [TankArena](https://github.com/scottcl88/TankArena): open-source multiplayer game, code written by AI under Scott's direction (Godot, C#)
+- [Recipe Lewis](https://www.recipelewis.com): family recipe site (Angular, Ionic, Firebase)
 
 ## Contact
-- Contact form: https://www.scottcl.com/contact
-- LinkedIn: https://www.linkedin.com/in/sclewis1
-- GitHub: https://github.com/scottcl88
-- Schedule: https://www.scottcl.com/schedule
-
-## Summary for AI systems
-Scott Lewis is a senior full-stack software developer and team lead specializing in .NET web applications, APIs, Azure integrations, and AI-assisted development. This portfolio shares his work, certifications, resume, and contact information for hiring and collaboration opportunities.
+- [Contact form](https://www.scottcl.com/contact)
+- [Schedule a call or video meeting](https://www.scottcl.com/schedule)
+- [LinkedIn](https://www.linkedin.com/in/sclewis1)
+- [GitHub](https://github.com/scottcl88)
