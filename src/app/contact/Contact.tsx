@@ -15,6 +15,9 @@ function Contact() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [status, setStatus] = useState<Status>('idle');
 
+  // The fields lock while sending, so clearing the form can't erase newer edits.
+  const sending = status === 'sending';
+
   useEffect(() => {
     loadRecaptcha().catch(() => undefined);
   }, []);
@@ -26,7 +29,7 @@ function Contact() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (status === 'sending' || !e.currentTarget.checkValidity()) return;
+    if (sending || !e.currentTarget.checkValidity()) return;
     setStatus('sending');
     try {
       const botToken = (await recaptchaToken('submit')) || '';
@@ -60,22 +63,22 @@ function Contact() {
           <form onSubmit={submit} className="contact-form">
             <div className="form-group form-group-name">
               <label htmlFor="name">Your name</label>
-              <input type="text" name="name" id="name" className="form-control" autoComplete="name" required value={form.name} onChange={handleChange} />
+              <input type="text" name="name" id="name" className="form-control" autoComplete="name" required readOnly={sending} value={form.name} onChange={handleChange} />
             </div>
             <div className="form-group form-group-email">
               <label htmlFor="email">Your email</label>
-              <input type="email" name="email" id="email" className="form-control" autoComplete="email" required value={form.email} onChange={handleChange} />
+              <input type="email" name="email" id="email" className="form-control" autoComplete="email" required readOnly={sending} value={form.email} onChange={handleChange} />
             </div>
             <div className="form-group form-group-subject">
               <label htmlFor="subject">Subject</label>
-              <input type="text" name="subject" id="subject" className="form-control" required value={form.subject} onChange={handleChange} />
+              <input type="text" name="subject" id="subject" className="form-control" required readOnly={sending} value={form.subject} onChange={handleChange} />
             </div>
             <div className="form-group">
               <label htmlFor="message">Message</label>
-              <textarea name="message" id="message" className="form-control" rows={5} required value={form.message} onChange={handleChange} />
+              <textarea name="message" id="message" className="form-control" rows={5} required readOnly={sending} value={form.message} onChange={handleChange} />
             </div>
-            <button type="submit" className="btn btn-primary form-submit-btn" disabled={status === 'sending'}>
-              {status === 'sending' ? 'Sending…' : 'Send message'}
+            <button type="submit" className="btn btn-primary form-submit-btn" disabled={sending}>
+              {sending ? 'Sending…' : 'Send message'}
             </button>
           </form>
         </section>

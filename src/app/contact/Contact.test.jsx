@@ -60,3 +60,15 @@ test('a failed send shows the error toast and never claims success', async () =>
   expect(screen.queryByText('Message sent!')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /send message/i })).not.toBeDisabled();
 });
+
+test('locks the fields while sending, so newer edits cannot be erased', async () => {
+  let finish;
+  axios.post.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  render(<MemoryRouter><Contact /></MemoryRouter>);
+  fillAndSubmit();
+  await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+  expect(screen.getByLabelText('Message')).toHaveAttribute('readonly');
+  finish({ status: 200 });
+  expect(await screen.findByText('Message sent!')).toBeInTheDocument();
+  expect(screen.getByLabelText('Message')).not.toHaveAttribute('readonly');
+});

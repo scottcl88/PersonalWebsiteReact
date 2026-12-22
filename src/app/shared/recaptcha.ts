@@ -20,12 +20,19 @@ export function loadRecaptcha(): Promise<void> {
     script.id = SCRIPT_ID;
     script.src = 'https://www.google.com/recaptcha/api.js?render=' + RECAPTCHA_SITE_KEY;
     script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => {
+    const fail = () => {
+      window.clearTimeout(timer);
       script.remove();
       loading = undefined;
       reject(new Error('reCAPTCHA failed to load'));
     };
+    // A download that stalls never fires onerror, so give up on it and allow a retry.
+    const timer = window.setTimeout(fail, LOAD_TIMEOUT_MS);
+    script.onload = () => {
+      window.clearTimeout(timer);
+      resolve();
+    };
+    script.onerror = fail;
     document.head.appendChild(script);
   });
   return loading;

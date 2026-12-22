@@ -35,3 +35,20 @@ test('a blocked script gives no token and can be retried', async () => {
   recaptcha.loadRecaptcha().catch(() => undefined);
   expect(script()).not.toBeNull();
 });
+
+test('a stalled download is given up on, so a later attempt can retry', async () => {
+  vi.useFakeTimers();
+  try {
+    const token = recaptcha.recaptchaToken('submit');
+    const stalled = script();
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await token).toBeUndefined();
+
+    recaptcha.loadRecaptcha().catch(() => undefined);
+    expect(script()).not.toBeNull();
+    expect(script()).not.toBe(stalled);
+  } finally {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  }
+});
